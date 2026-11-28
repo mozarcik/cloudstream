@@ -5,7 +5,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
-enum class UploadPhase { Queued, Uploading, Failed }
+/** [Processing]: every part is sent, the server is assembling the video. */
+enum class UploadPhase { Queued, Uploading, Processing, Failed }
 
 /** Upload of one downloaded episode; [total] is 0 until the file size is known, [error] says why it failed. */
 data class UploadState(val phase: UploadPhase, val sent: Long = 0L, val total: Long = 0L, val error: String? = null) {

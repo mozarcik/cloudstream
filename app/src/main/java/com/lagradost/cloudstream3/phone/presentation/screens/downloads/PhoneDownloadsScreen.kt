@@ -188,6 +188,7 @@ private fun DownloadRow(
                 val label = when (upload.phase) {
                     UploadPhase.Queued -> stringResource(R.string.home_server_upload_waiting)
                     UploadPhase.Uploading -> stringResource(R.string.home_server_upload_sending, (upload.fraction * 100).toInt())
+                    UploadPhase.Processing -> stringResource(R.string.home_server_upload_processing)
                     UploadPhase.Failed -> listOfNotNull(stringResource(R.string.home_server_upload_failed), upload.error).joinToString(": ")
                 }
                 if (upload.phase != UploadPhase.Failed) CsProgress(upload.fraction, Modifier.padding(top = 7.dp))

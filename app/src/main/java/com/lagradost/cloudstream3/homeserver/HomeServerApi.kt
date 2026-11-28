@@ -86,10 +86,19 @@ class HomeServerApi(private val baseUrl: String) {
 
     suspend fun presignPart(id: String, n: Int): String = post("/library/$id/parts/$n", null).getString("url")
 
-    suspend fun complete(id: String, parts: List<Pair<Int, String>>, size: Long) {
+    /**
+     * Asks the server to assemble the uploaded parts. It does that in the background (minutes for a film), so the
+     * answer is usually "completing"; poll [status] until "ready". Safe to repeat: it reports the current state.
+     * A 409 means the server gave up ("failed"): the upload has to start over.
+     */
+    suspend fun complete(id: String, parts: List<Pair<Int, String>>, size: Long): String {
         val arr = JSONArray().also { a -> parts.forEach { (n, etag) -> a.put(JSONObject().put("n", n).put("etag", etag)) } }
-        post("/library/$id/complete", JSONObject().put("parts", arr).put("size", size))
+        // Servers from before background completion answer only once the item is ready, without a status.
+        return post("/library/$id/complete", JSONObject().put("parts", arr).put("size", size)).optString("status", "ready")
     }
+
+    /** uploading | completing | ready | failed */
+    suspend fun status(id: String): String = get("/library/$id").optString("status", "ready")
 
     suspend fun presignSubtitle(id: String, lang: String, filename: String): String =
         post("/library/$id/subtitles", JSONObject().put("lang", lang).put("filename", filename)).getString("url")

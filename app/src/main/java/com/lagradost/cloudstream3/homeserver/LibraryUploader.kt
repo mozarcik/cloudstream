@@ -34,10 +34,10 @@ class LibraryUploader(private val ctx: Context, private val api: HomeServerApi) 
     /** Reads what is needed before the upload starts; null when the download is gone (nothing to upload). */
     suspend fun prepare(episodeId: Int): Pair<Info, Prepared>? {
         // The finished event arrives while the downloader is still closing the file; read it only once its size is stable.
-        val fileInfo = awaitSettledFile(episodeId) ?: return null
+        val (uri, size) = awaitSettledFile(episodeId) ?: return null
         val stored = ctx.getKey<DownloadObjects.DownloadedFileInfo>(VideoDownloadManager.KEY_DOWNLOAD_INFO, episodeId.toString())
-        val meta = buildMetadata(episodeId, stored?.displayName ?: "video.mp4", fileInfo.fileLength)
-        return Info(meta.title, fileInfo.fileLength) to Prepared(episodeId, fileInfo.path, meta, stored)
+        val meta = buildMetadata(episodeId, stored?.displayName ?: "video.mp4", size)
+        return Info(meta.title, size) to Prepared(episodeId, uri, meta, stored)
     }
 
     class Prepared(
@@ -47,7 +47,8 @@ class LibraryUploader(private val ctx: Context, private val api: HomeServerApi) 
         val stored: DownloadObjects.DownloadedFileInfo?,
     )
 
-    suspend fun upload(p: Prepared, onSent: (Long) -> Unit) {
+    /** @param onProcessing called once every part is sent, while the server assembles the video */
+    suspend fun upload(p: Prepared, onSent: (Long) -> Unit, onProcessing: () -> Unit = {}) {
         val total = p.meta.size
         // Upload id of the old WorkManager uploader: it kept no parts, so it can only be dropped.
         UploadStore.legacyPending(ctx, p.episodeId)?.let { runCatching { api.delete(it) } }
@@ -63,12 +64,12 @@ class LibraryUploader(private val ctx: Context, private val api: HomeServerApi) 
         val finished = if (resumed?.completed == true) {
             resumed
         } else try {
-            uploadVideo(p, resumed ?: startSession(p), onSent)
+            uploadVideo(p, resumed ?: startSession(p), onSent, onProcessing)
         } catch (e: HomeServerHttpException) {
-            // Resumed upload unknown to the server (expired / removed): start once from scratch.
+            // Resumed upload unknown to the server (expired / removed / failed to assemble): start once from scratch.
             if (resumed == null || e.isRetryable) throw e
             dropSession(p.episodeId, resumed)
-            uploadVideo(p, startSession(p), onSent)
+            uploadVideo(p, startSession(p), onSent, onProcessing)
         }
         onSent(total)
 
@@ -90,8 +91,16 @@ class LibraryUploader(private val ctx: Context, private val api: HomeServerApi) 
         UploadStore.clearSession(ctx, episodeId)
     }
 
-    /** Sends the parts after the ones already on the server, then assembles the video. @return the completed session */
-    private suspend fun uploadVideo(p: Prepared, start: UploadSession, onSent: (Long) -> Unit): UploadSession =
+    /**
+     * Sends the parts after the ones already on the server, then waits until the server has assembled the video.
+     * @return the completed session
+     */
+    private suspend fun uploadVideo(
+        p: Prepared,
+        start: UploadSession,
+        onSent: (Long) -> Unit,
+        onProcessing: () -> Unit,
+    ): UploadSession =
         withContext(Dispatchers.IO) {
             var session = start
             val partSize = session.partSize
@@ -108,7 +117,8 @@ class LibraryUploader(private val ctx: Context, private val api: HomeServerApi) 
                     stream.channel.position(done)
                     val buf = ByteArray(partSize)
                     var n = session.parts.size + 1
-                    while (done < session.size) {
+                    // Reads to the end of the file, not to a size taken from metadata (see [fileSize]).
+                    while (true) {
                         val read = stream.readFully(buf)
                         if (read == 0) break
                         val bytes = if (read == buf.size) buf else buf.copyOf(read)
@@ -127,9 +137,32 @@ class LibraryUploader(private val ctx: Context, private val api: HomeServerApi) 
                     }
                 }
             }
-            retrying { api.complete(session.id, session.parts.map { it.n to it.etag }, session.size) }
+            // A different number of bytes than announced means the file changed or could not be read completely:
+            // finishing now would publish a cut video, so fail instead (the next attempt measures the file again).
+            if (done != session.size) throw IOException("sent $done of ${session.size} bytes of the file")
+            onProcessing()
+            val status = retrying { api.complete(session.id, session.parts.map { it.n to it.etag }, done) }
+            // Only a ready item counts as uploaded: the local file may be deleted right after.
+            awaitReady(session.id, status)
             session.copy(completed = true).also { UploadStore.saveSession(ctx, p.episodeId, it) }
         }
+
+    /**
+     * The server assembles the parts on S3 in the background. Gives up after [READY_TIMEOUT_MS] with a plain
+     * IOException: the session stays, and the next attempt calls complete again (safe) and keeps waiting.
+     */
+    private suspend fun awaitReady(id: String, first: String) {
+        var status = first
+        var wait = 3_000L
+        val deadline = System.currentTimeMillis() + READY_TIMEOUT_MS
+        while (status != "ready") {
+            if (status == "failed") throw HomeServerHttpException(409, "Server could not assemble the upload")
+            if (System.currentTimeMillis() > deadline) throw IOException("server is still assembling the upload")
+            delay(wait)
+            wait = (wait * 2).coerceAtMost(30_000)
+            status = retrying { api.status(id) }
+        }
+    }
 
     private suspend fun uploadSubtitles(id: String, info: DownloadObjects.DownloadedFileInfo?) {
         val relative = info?.relativePath ?: return
@@ -161,17 +194,31 @@ class LibraryUploader(private val ctx: Context, private val api: HomeServerApi) 
         }
     }
 
-    private suspend fun awaitSettledFile(episodeId: Int): DownloadObjects.DownloadedFileInfoResult? {
+    /** @return the file and its size once the size no longer changes (the downloader is done with it) */
+    private suspend fun awaitSettledFile(episodeId: Int): Pair<Uri, Long>? {
         var last = -1L
         repeat(SETTLE_CHECKS) {
             val info = VideoDownloadManager.getDownloadFileInfo(ctx, episodeId) ?: return null
-            if (info.fileLength == last && VideoDownloadManager.downloadStatus[episodeId] != VideoDownloadManager.DownloadType.IsDownloading) {
-                return info
+            val size = fileSize(info.path, info.fileLength)
+            if (size == last && VideoDownloadManager.downloadStatus[episodeId] != VideoDownloadManager.DownloadType.IsDownloading) {
+                return info.path to size
             }
-            last = info.fileLength
+            last = size
             delay(1000)
         }
-        return VideoDownloadManager.getDownloadFileInfo(ctx, episodeId)
+        val info = VideoDownloadManager.getDownloadFileInfo(ctx, episodeId) ?: return null
+        return info.path to fileSize(info.path, info.fileLength)
+    }
+
+    /**
+     * The size of the file itself (fstat of the opened descriptor). [fallback], the size from the download info, comes
+     * from the MediaStore `_size` column for files in the shared Downloads folder, and that column can stay far behind
+     * the real size of a file that was written in the background: uploading by it cuts the video.
+     */
+    private fun fileSize(uri: Uri, fallback: Long): Long = try {
+        ctx.contentResolver.openFileDescriptor(uri, "r")?.use { it.statSize }?.takeIf { it >= 0 } ?: fallback
+    } catch (e: Exception) {
+        fallback
     }
 
     /**
@@ -207,5 +254,8 @@ class LibraryUploader(private val ctx: Context, private val api: HomeServerApi) 
         const val SETTLE_CHECKS = 15
         /** ~6 minutes in total: long enough to ride out a Wi-Fi switch or a server restart. */
         val RETRY_DELAYS_MS = longArrayOf(3_000, 10_000, 30_000, 60_000, 120_000, 120_000)
+
+        /** Longer than the server's own retries (about 25 minutes) before it marks the upload failed. */
+        const val READY_TIMEOUT_MS = 45 * 60_000L
     }
 }

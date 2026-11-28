@@ -98,6 +98,7 @@
     <string name="home_server_upload_percent">%1$d%%</string>
     <string name="home_server_upload_waiting">Waiting to upload</string>
     <string name="home_server_upload_sending">Uploading to server %1$d%%</string>
+    <string name="home_server_upload_processing">Processing on the server…</string>
     <string name="home_server_upload_done">Uploaded to home server</string>
     <string name="home_server_upload_failed">Upload to home server failed</string>
     <string name="home_server_upload_error_http">server responded with error %1$d</string>

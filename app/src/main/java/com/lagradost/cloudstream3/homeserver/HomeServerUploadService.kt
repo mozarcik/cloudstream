@@ -100,7 +100,11 @@ class HomeServerUploadService : Service() {
             val (info, prepared) = uploader.prepare(episodeId) ?: return UploadProgress.clear(episodeId)
             title = info.title
             total = info.total
-            uploader.upload(prepared) { sent -> progress(episodeId, title, sent, total) }
+            uploader.upload(
+                prepared,
+                onSent = { sent -> progress(episodeId, title, sent, total) },
+                onProcessing = { processing(episodeId, title, total) },
+            )
             UploadProgress.clear(episodeId)
             notifyResult(episodeId, title, ok = true)
         } catch (e: CancellationException) {
@@ -124,6 +128,11 @@ class HomeServerUploadService : Service() {
         notify(FOREGROUND_ID, progressNotification(title, episodeId, sent, total))
     }
 
+    private fun processing(episodeId: Int, title: String, total: Long) {
+        UploadProgress.set(episodeId, UploadState(UploadPhase.Processing, total, total))
+        notify(FOREGROUND_ID, progressNotification(title, episodeId, total, total, processing = true))
+    }
+
     private fun cancel(episodeId: Int) {
         UploadStore.remove(this, episodeId)
         UploadProgress.clear(episodeId)
@@ -137,15 +146,27 @@ class HomeServerUploadService : Service() {
         }
     }
 
-    private fun progressNotification(title: String, episodeId: Int?, sent: Long, total: Long): Notification {
+    private fun progressNotification(
+        title: String,
+        episodeId: Int?,
+        sent: Long,
+        total: Long,
+        processing: Boolean = false,
+    ): Notification {
         val percent = if (total > 0) (sent * 100 / total).toInt() else 0
         val queued = (UploadStore.queue(this).size - 1).coerceAtLeast(0)
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_cloudstream_monochrome_big)
             .setContentTitle(getString(R.string.home_server_uploading))
-            .setContentText(if (episodeId == null) null else "$title • " + getString(R.string.home_server_upload_percent, percent))
+            .setContentText(
+                when {
+                    episodeId == null -> null
+                    processing -> "$title • " + getString(R.string.home_server_upload_processing)
+                    else -> "$title • " + getString(R.string.home_server_upload_percent, percent)
+                }
+            )
             .setSubText(if (queued > 0) resources.getQuantityString(R.plurals.home_server_uploads_queued, queued, queued) else null)
-            .setProgress(100, percent, episodeId == null || total <= 0)
+            .setProgress(100, percent, episodeId == null || total <= 0 || processing)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setSilent(true)
