@@ -11,6 +11,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
 import com.lagradost.cloudstream3.tv.presentation.screens.player.overlay.PlayerSeekHint
 import com.lagradost.cloudstream3.tv.presentation.screens.player.overlay.PlayerUpNextLayer
+import com.lagradost.cloudstream3.tv.presentation.screens.player.overlay.PlayerSkipLayer
 import com.lagradost.cloudstream3.tv.presentation.screens.player.overlay.playerAccent
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -83,6 +84,22 @@ internal fun PlayerPlaybackContent(
         seekPlayerBy(exoPlayer, deltaMs)
     }
 
+    fun performSkip(segment: TvPlayerSkipSegment) {
+        overlayState.dismissedSkipStarts += segment.startMs
+        actions.onSkipSegmentUsed()
+        when (val action = segment.action) {
+            is TvPlayerSkipAction.SeekTo -> exoPlayer.seekTo(action.positionMs)
+            is TvPlayerSkipAction.SeekBy -> seekBy(action.deltaMs)
+            TvPlayerSkipAction.NextEpisode -> {
+                exoPlayer.pause()
+                actions.onPlayNextEpisode(
+                    exoPlayer.currentPosition.coerceAtLeast(0L),
+                    exoPlayer.duration.coerceAtLeast(0L),
+                )
+            }
+        }
+    }
+
     fun toggleResizeMode() {
         val nextMode = playerResizeMode.next()
         onPlayerResizeModeChanged(nextMode)
@@ -100,6 +117,21 @@ internal fun PlayerPlaybackContent(
                     if (event.type == KeyEventType.KeyUp) {
                         overlayState.upNextDismissed = true
                         rootFocusRequester.requestFocus()
+                    }
+                    return@onPreviewKeyEvent true
+                }
+                // "Skip …" chip (controls hidden): OK skips, Back hides it; left/right still seek.
+                val activeSkip = overlayState.activeSkip
+                val keyCode = event.nativeKeyEvent.keyCode
+                if (activeSkip != null && !overlayState.controlsVisible && !hasSidePanel &&
+                    (keyCode == AndroidKeyEvent.KEYCODE_BACK || isPlayerConfirmKeyCode(keyCode))
+                ) {
+                    if (event.type == KeyEventType.KeyUp) {
+                        if (keyCode == AndroidKeyEvent.KEYCODE_BACK) {
+                            overlayState.dismissedSkipStarts += activeSkip.startMs
+                        } else {
+                            performSkip(activeSkip)
+                        }
                     }
                     return@onPreviewKeyEvent true
                 }
@@ -213,6 +245,17 @@ internal fun PlayerPlaybackContent(
                 modifier = Modifier.align(Alignment.BottomEnd).padding(end = 48.dp, bottom = 40.dp),
             )
         }
+
+        PlayerSkipLayer(
+            segments = state.skipHints.segments,
+            episodeId = state.episodeId,
+            exoPlayer = exoPlayer,
+            suppressed = overlayState.controlsVisible || hasSidePanel,
+            dismissedStarts = overlayState.dismissedSkipStarts,
+            onActiveChanged = { overlayState.activeSkip = it },
+            onEpisodeChanged = { overlayState.dismissedSkipStarts = emptySet() },
+            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 48.dp, bottom = 40.dp),
+        )
 
         PlayerSeekHint(
             deltaMs = overlayState.seekHintDeltaMs,

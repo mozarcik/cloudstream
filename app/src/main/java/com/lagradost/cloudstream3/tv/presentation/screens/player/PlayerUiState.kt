@@ -34,6 +34,30 @@ data class TvPlayerUpNext(
     val posterUri: String?,
 )
 
+/** What a "Skip …" chip does when the user presses OK on it. */
+sealed interface TvPlayerSkipAction {
+    data class SeekTo(val positionMs: Long) : TvPlayerSkipAction
+    /** Learned intro: its start moves between episodes, its length does not. */
+    data class SeekBy(val deltaMs: Long) : TvPlayerSkipAction
+    data object NextEpisode : TvPlayerSkipAction
+}
+
+/** A "Skip …" chip shown while the position is inside [startMs, endMs). */
+@Immutable
+data class TvPlayerSkipSegment(
+    val startMs: Long,
+    val endMs: Long,
+    val label: String,
+    val action: TvPlayerSkipAction,
+)
+
+@Immutable
+data class TvPlayerSkipHints(
+    val segments: List<TvPlayerSkipSegment> = emptyList(),
+    /** Credits start (database stamp or learned), as time before the end: prefetches the next episode earlier. */
+    val creditsLeadMs: Long? = null,
+)
+
 sealed interface TvPlayerUiState {
     @Immutable
     data class LoadingSources(
@@ -50,6 +74,7 @@ sealed interface TvPlayerUiState {
         val resumePositionMs: Long = 0L,
         val hasNextEpisode: Boolean = false,
         val upNext: TvPlayerUpNext? = null,
+        val skipHints: TvPlayerSkipHints = TvPlayerSkipHints(),
     ) : TvPlayerUiState
 
     @Immutable

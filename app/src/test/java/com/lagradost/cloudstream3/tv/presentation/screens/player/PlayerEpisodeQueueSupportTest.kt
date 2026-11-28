@@ -70,6 +70,19 @@ class PlayerEpisodeQueueSupportTest {
         assertFalse(shouldPrefetchNextEpisode(positionMs = 84L, durationMs = 100L))
         assertTrue(shouldPrefetchNextEpisode(positionMs = 85L, durationMs = 100L))
     }
+
+    @Test
+    fun `shouldPrefetchNextEpisode starts before the learned credits lead`() {
+        val duration = 60 * 60_000L
+        val lead = 15 * 60_000L
+        assertTrue(shouldPrefetchNextEpisode(positionMs = duration - lead, durationMs = duration, learnedLeadMs = lead))
+        assertFalse(shouldPrefetchNextEpisode(positionMs = duration - lead - 1_000L, durationMs = duration, learnedLeadMs = lead))
+    }
+
+    @Test
+    fun `shouldPrefetchNextEpisode ignores the learned lead before half of the episode`() {
+        assertFalse(shouldPrefetchNextEpisode(positionMs = 4 * 60_000L, durationMs = 10 * 60_000L, learnedLeadMs = 8 * 60_000L))
+    }
 }
 
 private fun fakeEpisode(

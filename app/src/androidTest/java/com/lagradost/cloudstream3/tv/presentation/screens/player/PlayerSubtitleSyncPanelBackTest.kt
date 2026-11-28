@@ -151,6 +151,7 @@ class PlayerSubtitleSyncPanelBackTest {
         onPlaybackProgress = { _, _ -> },
         onPlaybackStopped = { _, _ -> },
         onPlayNextEpisode = { _, _ -> },
+        onSkipSegmentUsed = {},
         onRetrySource = {},
         onOpenPanel = {},
         onClosePanel = {},

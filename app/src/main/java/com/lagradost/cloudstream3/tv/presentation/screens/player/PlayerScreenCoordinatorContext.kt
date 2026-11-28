@@ -19,6 +19,7 @@ internal class PlayerScreenCoordinatorContext(
 ) {
     internal val core = PlayerCoreStateModule(uiState = uiState)
     internal val catalog = PlayerCatalogStateModule(uiState = catalogUiState)
+    internal val skip = PlayerSkipState()
     internal val panels = PlayerPanelsStateModule(
         coroutineScope = coroutineScope,
         uiState = panelsUiState,

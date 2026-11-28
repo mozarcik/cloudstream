@@ -32,12 +32,16 @@ internal fun resolveEpisodeMetadata(
     )
 }
 
+/** From 85 %, or earlier when the learned credits start is known ([learnedLeadMs] before the end), never before 50 %. */
 internal fun shouldPrefetchNextEpisode(
     positionMs: Long,
     durationMs: Long,
+    learnedLeadMs: Long? = null,
 ): Boolean {
     if (durationMs <= 0L) return false
-    return positionMs.coerceAtLeast(0L) * 100L / durationMs >= NextEpisodePrefetchThresholdPercent
+    val position = positionMs.coerceAtLeast(0L)
+    if (position * 100L / durationMs >= NextEpisodePrefetchThresholdPercent) return true
+    return learnedLeadMs != null && position * 2 >= durationMs && durationMs - position <= learnedLeadMs
 }
 
 internal fun ResultEpisode.toTvPlayerUpNext(): TvPlayerUpNext {

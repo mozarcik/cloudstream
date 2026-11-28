@@ -80,6 +80,7 @@ internal fun playNextEpisode(
     context.catalog.prefetchJob?.cancel()
     context.catalog.prefetchJob = null
     context.catalog.prefetchingFromEpisodeId = null
+    context.skip.stampsJob?.cancel()
 
     context.catalog.loadingJob = context.coroutineScope.launch {
         generator.goto(nextEpisodeIndex)
@@ -121,7 +122,14 @@ internal fun maybePrefetchNextEpisode(
     durationMs: Long,
 ) {
     if (!context.catalog.hasFinalized) return
-    if (!shouldPrefetchNextEpisode(positionMs = positionMs, durationMs = durationMs)) return
+    if (!shouldPrefetchNextEpisode(
+            positionMs = positionMs,
+            durationMs = durationMs,
+            learnedLeadMs = learnedPrefetchLeadMs(context),
+        )
+    ) {
+        return
+    }
 
     val generator = context.catalog.generator ?: return
     if (!generator.hasCache || !generator.hasNext()) return

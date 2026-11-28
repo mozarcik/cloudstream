@@ -101,6 +101,8 @@ class TvPlayerScreenViewModel(
         )
     }
 
+    fun onSkipSegmentUsed() = coordinator.onSkipSegmentUsed()
+
     fun onPlaybackError(error: TvPlayerPlaybackErrorDetails?) = coordinator.onPlaybackError(error)
 
     internal fun onEmbeddedSubtitlesChanged(subtitles: List<PlayerEmbeddedSubtitleSnapshot>) {

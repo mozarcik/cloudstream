@@ -1,6 +1,8 @@
 package com.lagradost.cloudstream3.tv.presentation.screens.player
 
 import com.lagradost.cloudstream3.R
+import com.lagradost.cloudstream3.tv.presentation.screens.player.catalog.PlayerLastSourceStore
+import com.lagradost.cloudstream3.tv.presentation.screens.player.catalog.toPreferredLink
 import com.lagradost.cloudstream3.tv.presentation.screens.player.panels.TvPlayerPlaybackErrorDetails
 import com.lagradost.cloudstream3.tv.presentation.screens.player.panels.TvPlayerPanelEffect
 import com.lagradost.cloudstream3.tv.presentation.screens.player.panels.TvPlayerSidePanel
@@ -23,6 +25,11 @@ internal fun onPlaybackProgress(
         positionMs = positionMs,
         durationMs = durationMs,
     )
+    onSkipProgress(
+        context = context,
+        positionMs = positionMs,
+        durationMs = durationMs,
+    )
 }
 
 internal fun onPlaybackStopped(
@@ -30,6 +37,11 @@ internal fun onPlaybackStopped(
     positionMs: Long,
     durationMs: Long,
 ) {
+    recordPlayerExit(
+        context = context,
+        positionMs = positionMs,
+        durationMs = durationMs,
+    )
     context.core.playbackProgressState.onPlaybackStopped(
         positionMs = positionMs,
         durationMs = durationMs,
@@ -81,6 +93,7 @@ internal fun onPlaybackReady(context: PlayerScreenCoordinatorContext) {
     context.core.playbackProgressState.setPersistenceEnabled(true)
     context.panels.stateHolder.onPlaybackReady()
     val currentLink = context.catalog.store.currentLink() ?: return
+    rememberLastSource(context, currentLink)
     val stateUpdated = context.catalog.store.updateSourceState(
         url = currentLink.url,
         state = TvPlayerSourceState(status = TvPlayerSourceStatus.Success),
@@ -88,6 +101,16 @@ internal fun onPlaybackReady(context: PlayerScreenCoordinatorContext) {
     if (stateUpdated) {
         postReadyStateForCurrentLink(context)
     }
+}
+
+/** Online provider playback only: downloads, home server and trailers have no mirror to pick. */
+private fun rememberLastSource(
+    context: PlayerScreenCoordinatorContext,
+    link: com.lagradost.cloudstream3.utils.ExtractorLink,
+) {
+    if (context.core.currentLoadResponse == null) return
+    val parentId = context.core.currentEpisode?.parentId ?: return
+    PlayerLastSourceStore.set(parentId, link.toPreferredLink())
 }
 
 internal fun onEmbeddedSubtitlesChanged(

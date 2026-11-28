@@ -91,6 +91,7 @@ internal fun postReadyState(
             totalEpisodes = context.core.episodeQueue.size,
         )?.let { nextIndex -> context.core.episodeQueue.getOrNull(nextIndex) }
             ?.toTvPlayerUpNext(),
+        skipHints = buildSkipHints(context),
     )
 }
 

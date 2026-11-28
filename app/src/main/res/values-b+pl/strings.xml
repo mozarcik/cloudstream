@@ -955,6 +955,7 @@
     <string name="tv_player_up_next_play_now">Odtwórz teraz • %1$d s</string>
     <string name="tv_player_up_next_play_next">Odtwórz następny odcinek</string>
     <string name="tv_player_up_next_watch_credits">Obejrzyj napisy końcowe</string>
+    <string name="tv_player_skip_intro">Pomiń czołówkę</string>
     <plurals name="tv_search_results_count">
         <item quantity="one">%d wynik</item>
         <item quantity="few">%d wyniki</item>

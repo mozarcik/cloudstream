@@ -1049,6 +1049,7 @@
     <string name="tv_player_up_next_play_now">Play now • %1$d s</string>
     <string name="tv_player_up_next_play_next">Play next episode</string>
     <string name="tv_player_up_next_watch_credits">Watch credits</string>
+    <string name="tv_player_skip_intro">Skip intro</string>
     <string name="tv_player_loading_links">Loading links…</string>
     <string name="tv_player_notice_source_failed_title">Source failed</string>
     <string name="tv_player_notice_source_failed_text">%1$s %2$s. Trying the next source…</string>

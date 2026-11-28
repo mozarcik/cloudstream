@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.media3.common.Player
+import com.lagradost.cloudstream3.tv.presentation.screens.player.TvPlayerSkipSegment
 import com.lagradost.cloudstream3.tv.presentation.screens.player.panels.TvPlayerPanelEffect
 
 @Stable
@@ -29,6 +30,10 @@ internal class PlayerOverlayStateHolder(
     var upNextDismissed by mutableStateOf(false)
     /** The Up next card is on screen (reported by the card itself); counts as a panel for focus / keys. */
     var upNextVisible by mutableStateOf(false)
+    /** The "Skip …" chip on screen (reported by the chip layer): OK skips, Back hides it. */
+    var activeSkip by mutableStateOf<TvPlayerSkipSegment?>(null)
+    /** Chips already used or hidden in this episode, by their start position. */
+    var dismissedSkipStarts by mutableStateOf(emptySet<Long>())
     /** Increments on every side-panel close: the control bar restores focus to the control that opened it. */
     var panelCloseCount by mutableIntStateOf(0)
     var sourceErrorDialogEffect by mutableStateOf<TvPlayerPanelEffect.OpenSourceErrorDialog?>(null)

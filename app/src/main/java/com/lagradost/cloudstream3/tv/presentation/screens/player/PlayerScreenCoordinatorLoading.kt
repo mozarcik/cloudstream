@@ -23,6 +23,7 @@ import com.lagradost.cloudstream3.ui.player.VideoGenerator
 import com.lagradost.cloudstream3.homeserver.HomeServerApi
 import com.lagradost.cloudstream3.homeserver.HomeServerConfig
 import com.lagradost.cloudstream3.tv.compat.server.ServerPlaybackGenerator
+import com.lagradost.cloudstream3.tv.presentation.screens.player.catalog.PlayerLastSourceStore
 import com.lagradost.cloudstream3.ui.player.toSubtitleFetchEpisodeMetadataLog
 import com.lagradost.cloudstream3.ui.player.toSubtitleFetchLogPayload
 import com.lagradost.cloudstream3.ui.result.ResultEpisode
@@ -304,6 +305,9 @@ internal fun loadSources(context: PlayerScreenCoordinatorContext) {
         context.core.episodeQueue = target.episodes
         context.core.currentEpisodeIndex = target.selectedEpisodeIndex
         context.core.currentLoadResponse = target.page
+        if (context.catalog.store.preferredLink == null) {
+            context.catalog.store.preferredLink = PlayerLastSourceStore.get(target.episode.parentId)
+        }
         context.panels.subtitleEncodingController.resetNavigation()
         context.panels.onlineSubtitlesController.reset(
             query = defaultOnlineSubtitlesQuery(context),

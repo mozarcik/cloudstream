@@ -1,5 +1,6 @@
 package com.lagradost.cloudstream3.tv.presentation.screens.player.catalog
 
+import com.fasterxml.jackson.annotation.JsonProperty
 import com.lagradost.cloudstream3.utils.ExtractorLink
 import java.net.URI
 
@@ -10,9 +11,9 @@ import java.net.URI
  * domains (Cinejoy Nebula vs Secret), so the link domain refines the match.
  */
 internal data class PreferredLink(
-    val source: String,
-    val quality: Int,
-    val domain: String?,
+    @JsonProperty("source") val source: String,
+    @JsonProperty("quality") val quality: Int,
+    @JsonProperty("domain") val domain: String?,
 ) {
     /** 0 = same source, quality and domain; 1 = same source and quality; null = no match. */
     fun matchRank(link: ExtractorLink): Int? {

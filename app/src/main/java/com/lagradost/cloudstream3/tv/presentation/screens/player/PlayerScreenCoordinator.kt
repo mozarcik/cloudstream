@@ -96,12 +96,19 @@ internal class PlayerScreenCoordinator(
         positionMs: Long,
         durationMs: Long,
     ) {
+        recordManualNextEpisode(
+            context = context,
+            positionMs = positionMs,
+            durationMs = durationMs,
+        )
         playNextEpisode(
             context = context,
             positionMs = positionMs,
             durationMs = durationMs,
         )
     }
+
+    fun onSkipSegmentUsed() = onSkipSegmentUsed(context)
 
     fun onPlaybackError(error: TvPlayerPlaybackErrorDetails?) = onPlaybackError(context, error)
 
