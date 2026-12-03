@@ -19,19 +19,17 @@ import com.lagradost.cloudstream3.tv.presentation.theme.TvDimens
 import com.lagradost.cloudstream3.tv.presentation.theme.TvTextStyles
 
 /**
- * Title + "year • type" of the focused poster (feed header, "Show more" header). Not focusable.
+ * Title + "year • type • ★ rating" of the focused poster (feed header, "Show more" header). Not focusable.
  * Reads [focusedItem] here, so only this composable recomposes when focus moves.
  */
 @Composable
 fun TvFocusedItemTitle(
     focusedItem: State<MediaItemCompat?>,
     modifier: Modifier = Modifier,
-    /** Library: "year • ★ rating" instead of "year • type". */
-    showRating: Boolean = false,
     horizontalArrangement: Arrangement.Horizontal = Arrangement.spacedBy(TvDimens.FeedFocusedTitleGap),
 ) {
     val item = focusedItem.value ?: return
-    val meta = focusedItemMeta(item, showRating)
+    val meta = focusedItemMeta(item)
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -57,9 +55,9 @@ fun TvFocusedItemTitle(
     }
 }
 
-/** "year • type" of a poster (or "year • ★ rating" when [showRating]). */
+/** "year • type • ★ rating" of a poster (parts that are missing are skipped). */
 @Composable
-fun focusedItemMeta(item: MediaItemCompat, showRating: Boolean = false): String {
+fun focusedItemMeta(item: MediaItemCompat): String {
     val typeLabel = if (item is MediaItemCompat.TvSeries || item.type?.isEpisodeBased() == true) {
         stringResource(R.string.tv_series_singular)
     } else {
@@ -72,6 +70,7 @@ fun focusedItemMeta(item: MediaItemCompat, showRating: Boolean = false): String 
     }
     return listOfNotNull(
         year?.toString(),
-        if (showRating) item.ratingLabelOrNull()?.let { "★ $it" } else typeLabel,
+        typeLabel,
+        item.ratingLabelOrNull()?.let { "★ $it" },
     ).joinToString(separator = " • ")
 }

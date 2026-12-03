@@ -99,6 +99,8 @@ object TvColors {
     val DetailsMovieOnSurfaceVariant = Color(0xFFB9AFA6)
     val DetailsMovieInverseSurface = Color(0xFFF7F4F0)
     val DetailsSeparator = Color(0x14FFFFFF)
+    /** Rating badge on posters, same fill as the mockup ep-badge (#0A0C10 @ 82%). */
+    val PosterRatingBadge = Color(0xD10A0C10)
     /** Watched badge on an episode still (mockup rgba(8,12,14,.85)). */
     val EpisodeBadge = Color(0xD9080C0E)
 
@@ -386,13 +388,12 @@ object TvDimens {
     val SkeletonChipWidthC = 90.dp
     val ScrollbarGutter = 2.dp
 
-    // Poster badge
-    val BadgeRadius = 10.dp
+    // Poster rating badge (mockup "Cards / Rating badge": radius 8, inset 12, padding 10/4 px)
+    val BadgeRadius = 4.dp
     val BadgeMargin = 6.dp
     val BadgeHorizontalPadding = 5.dp
-    val BadgeVerticalPadding = 4.dp
-    val BadgeIconSize = 10.dp
-    val BadgeIconGap = 4.dp
+    val BadgeVerticalPadding = 2.dp
+    val BadgeStarGap = 3.dp
     val PosterTitleTopPadding = 10.dp
     val PosterTitleHorizontalPadding = 2.dp
     val PosterTitleAreaHeight = 40.dp

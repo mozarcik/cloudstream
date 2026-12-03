@@ -27,7 +27,7 @@ internal fun FeedPosterCard(
     PosterCard(
         model = item.posterUri.takeIf { uri -> uri.isNotBlank() } ?: item.url,
         title = item.name,
-        ratingLabel = item.ratingLabelOrNull(),
+        ratingLabel = remember(item.score) { item.ratingLabelOrNull() },
         shape = shape,
         ringCornerRadius = ringCornerRadius,
         onClick = onClick,
