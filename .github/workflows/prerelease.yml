@@ -1,15 +1,17 @@
 name: Pre-release
 
+# Every merge to new-ui: tests, then the pre-release app signed with the own key, published as the
+# "pre-release" release. Its tag is moved to the built commit, which is how the installed pre-release
+# app sees that there is an update (it compares the tag's commit with its own).
 on:
   push:
-    branches: [ master ]
+    branches: [new-ui]
     paths-ignore:
-      - '*.md'
-      - '*.json'
-      - '**/wcokey.txt'
+      - '**.md'
+  workflow_dispatch:
 
 concurrency:
-  group: "pre-release"
+  group: pre-release
   cancel-in-progress: true
 
 permissions:
@@ -18,63 +20,58 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
-    - name: Generate access token
-      id: generate_token
-      uses: tibdex/github-app-token@v2
-      with:
-        app_id: ${{ secrets.GH_APP_ID }}
-        private_key: ${{ secrets.GH_APP_KEY }}
-        repository: "recloudstream/secrets"
+      - uses: actions/checkout@v6
 
-    - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
 
-    - name: Set up JDK 17
-      uses: actions/setup-java@v5
-      with:
-        distribution: temurin
-        java-version: 17
+      - uses: gradle/actions/setup-gradle@v5
 
-    - name: Grant execute permission for gradlew
-      run: chmod +x gradlew
+      - name: Unit tests
+        run: ./gradlew :app:testPrereleaseDebugUnitTest :library:jvmTest --stacktrace
 
-    - name: Fetch keystore
-      id: fetch_keystore
-      run: |
-        TMP_KEYSTORE_FILE_PATH="${RUNNER_TEMP}"/keystore
-        mkdir -p "${TMP_KEYSTORE_FILE_PATH}"
-        curl -H "Authorization: token ${{ steps.generate_token.outputs.token }}" -o "${TMP_KEYSTORE_FILE_PATH}/prerelease_keystore.keystore" "https://raw.githubusercontent.com/recloudstream/secrets/master/keystore.jks"
-        curl -H "Authorization: token ${{ steps.generate_token.outputs.token }}" -o "keystore_password.txt" "https://raw.githubusercontent.com/recloudstream/secrets/master/keystore_password.txt"
-        KEY_PWD="$(cat keystore_password.txt)"
-        echo "::add-mask::${KEY_PWD}"
-        echo "key_pwd=$KEY_PWD" >> $GITHUB_OUTPUT
+      - name: Prepare signing key
+        env:
+          SIGNING_KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+          SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
+          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+        run: .github/scripts/prepare-signing.sh
 
-    - name: Setup Gradle
-      uses: gradle/actions/setup-gradle@v5
-      with:
-        cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
+      # No configuration cache: the pre-release versionCode is the build time.
+      - name: Build pre-release APK
+        env:
+          SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
+          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+        run: ./gradlew :app:assemblePrereleaseRelease --stacktrace --no-configuration-cache
 
-    - name: Run Gradle
-      run: ./gradlew assemblePrereleaseRelease androidSourcesJar makeJar
-      env:
-        SIGNING_KEY_ALIAS: "key0"
-        SIGNING_KEY_PASSWORD: ${{ steps.fetch_keystore.outputs.key_pwd }}
-        SIGNING_STORE_PASSWORD: ${{ steps.fetch_keystore.outputs.key_pwd }}
-        SIMKL_CLIENT_ID: ${{ secrets.SIMKL_CLIENT_ID }}
-        SIMKL_CLIENT_SECRET: ${{ secrets.SIMKL_CLIENT_SECRET }}
-        TRAKT_CLIENT_ID: ${{ secrets.TRAKT_CLIENT_ID }}
-        MDL_API_KEY: ${{ secrets.MDL_API_KEY }}
-        MAL_KEY: ${{ secrets.MAL_KEY }}
-        ANILIST_KEY: ${{ secrets.ANILIST_KEY }}
+      - name: Verify APK signature
+        run: |
+          APK=$(ls app/build/outputs/apk/prerelease/release/*.apk | head -n 1)
+          .github/scripts/verify-apk.sh "$APK"
+          echo "APK=$APK" >> "$GITHUB_ENV"
 
-    - name: Create pre-release
-      uses: marvinpinto/action-automatic-releases@latest
-      with:
-        repo_token: "${{ secrets.GITHUB_TOKEN }}"
-        automatic_release_tag: "pre-release"
-        prerelease: true
-        title: "Pre-release Build"
-        files: |
-          app/build/outputs/apk/prerelease/release/*.apk
-          app/build/libs/app-sources.jar
-          app/build/classes.jar
+      - name: Publish pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          SHORT_SHA=$(git rev-parse --short=7 HEAD)
+          NOTES=$(printf 'Pre-release z commita %s:\n\n%s' "$SHORT_SHA" "$(git log -1 --format=%B)")
+          # Recreated each time so that both the tag and the APK follow new-ui.
+          gh release delete pre-release --cleanup-tag --yes || true
+          git push origin :refs/tags/pre-release || true
+          for attempt in 1 2 3 4 5; do
+            gh release create pre-release "$APK" \
+              --prerelease \
+              --target "$GITHUB_SHA" \
+              --title "Pre-release ($SHORT_SHA)" \
+              --notes "$NOTES" && exit 0
+            echo "Attempt $attempt failed, retrying..."
+            sleep 10
+          done
+          exit 1

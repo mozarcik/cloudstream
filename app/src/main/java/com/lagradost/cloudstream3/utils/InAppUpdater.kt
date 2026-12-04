@@ -38,7 +38,7 @@ import java.io.IOException
 import java.io.InputStreamReader
 
 object InAppUpdater {
-    private const val GITHUB_USER_NAME = "recloudstream"
+    private const val GITHUB_USER_NAME = "mozarcik"
     private const val GITHUB_REPO = "cloudstream"
 
     private const val PRERELEASE_PACKAGE_NAME = "com.lagradost.cloudstream3.prerelease"
@@ -104,20 +104,23 @@ object InAppUpdater {
             app.get(url, headers = headers).text
         ).toList()
 
-        val versionRegex = Regex("""(.*?((\d+)\.(\d+)\.(\d+))\.apk)""")
-        val versionRegexLocal = Regex("""(.*?((\d+)\.(\d+)\.(\d+)).*)""")
+        // X.Y.Z (upstream) or X.Y.Z.N (this fork: upstream version + own build number)
+        val versionRegex = Regex("""(.*?((\d+)\.(\d+)\.(\d+)(?:\.(\d+))?)\.apk)""")
+        val versionRegexLocal = Regex("""(.*?((\d+)\.(\d+)\.(\d+)(?:\.(\d+))?).*)""")
+        fun versionNumber(groups: List<String>): Long =
+            groups[3].toLong() * 1_000_000_000L + groups[4].toLong() * 1_000_000L +
+                groups[5].toLong() * 1_000L + (groups[6].toLongOrNull() ?: 0L)
+
         val foundList = response.filter { rel ->
             !rel.prerelease
         }.sortedWith(compareBy { release ->
             release.assets.firstOrNull { it.contentType == "application/vnd.android.package-archive" }?.name?.let { it1 ->
-                versionRegex.find(it1)?.groupValues?.let {
-                    it[3].toInt() * 100_000_000 + it[4].toInt() * 10_000 + it[5].toInt()
-                }
+                versionRegex.find(it1)?.groupValues?.let(::versionNumber)
             }
         }).toList()
 
         val found = foundList.lastOrNull()
-        val foundAsset = found?.assets?.getOrNull(0)
+        val foundAsset = found?.assets?.firstOrNull { it.contentType == "application/vnd.android.package-archive" }
         val foundVersion = foundAsset?.name?.let { versionRegex.find(it) }
 
         if (foundVersion == null) {
@@ -132,13 +135,8 @@ object InAppUpdater {
             false
         } else {
             currentVersion?.versionName?.let { versionName ->
-                versionRegexLocal.find(versionName)?.groupValues?.let {
-                    it[3].toInt() * 100_000_000 + it[4].toInt() * 10_000 + it[5].toInt()
-                }
-            }?.compareTo(
-                foundVersion.groupValues.let {
-                    it[3].toInt() * 100_000_000 + it[4].toInt() * 10_000 + it[5].toInt()
-                })!! < 0
+                versionRegexLocal.find(versionName)?.groupValues?.let(::versionNumber)
+            }?.compareTo(versionNumber(foundVersion.groupValues))!! < 0
         }
 
         return Update(
