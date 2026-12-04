@@ -49,6 +49,13 @@ class SearchViewModel : ViewModel() {
         }
     }
 
+    /** Searches only when the typed text differs from what was searched last (no repeat of the same search). */
+    fun onSearchSubmittedIfChanged() {
+        val state = _uiState.value
+        if (state.query.trim() == state.submittedQuery) return
+        onSearchSubmitted()
+    }
+
     fun onSearchSubmitted() {
         val normalizedQuery = _uiState.value.query.trim()
 
