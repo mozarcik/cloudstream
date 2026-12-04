@@ -27,6 +27,8 @@ import kotlinx.coroutines.flow.flowOf
 fun LibraryFeedGridScreen(
     onMediaClick: (MediaItemCompat) -> Unit,
     onBack: () -> Unit,
+    onRefresh: (() -> Unit)? = null,
+    isRefreshing: Boolean = false,
 ) {
     val selectedSection by LibraryFeedGridSelectionStore.selectedSection.collectAsState()
     val section = selectedSection
@@ -76,6 +78,8 @@ fun LibraryFeedGridScreen(
         onMediaClick = onMediaClick,
         screenKey = section.id,
         sort = sort,
+        onRefresh = onRefresh,
+        isRefreshing = isRefreshing,
     )
 }
 
