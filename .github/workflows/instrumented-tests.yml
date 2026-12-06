@@ -62,9 +62,10 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ steps.sdk.outputs.version }}
-          target: google_apis
-          arch: x86_64
-          profile: Nexus 6
+          # Same image as local runs: the tests are D-pad focus tests for Android TV.
+          target: google-tv
+          arch: x86
+          profile: tv_1080p
           disable-animations: true
           script: ./gradlew connectedPrereleaseDebugAndroidTest --stacktrace
 
