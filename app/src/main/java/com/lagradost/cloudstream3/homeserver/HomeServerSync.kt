@@ -82,7 +82,7 @@ object HomeServerSync {
         scope.launch { runCatching { sync(context.applicationContext, allowPull = false) }.onFailure(::logError) }
     }
 
-    private suspend fun sync(context: Context, allowPull: Boolean) = mutex.withLock {
+    private suspend fun sync(context: Context, allowPull: Boolean): Unit = mutex.withLock {
         val api = HomeServerApi(HomeServerConfig.baseUrl(context) ?: return)
         val state = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val lastVersion = state.getInt(KEY_VERSION, -1)

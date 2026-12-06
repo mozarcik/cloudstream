@@ -170,6 +170,7 @@ internal fun buildPlayerMediaSource(
         context = context,
         link = link,
     )
+    @Suppress("DEPRECATION") // experimentalParseSubtitlesDuringExtraction: no replacement, see WHY below
     val videoMediaSourceFactory = DefaultMediaSourceFactory(videoDataSourceFactory, extractorFactory)
         // WHY: parity z legacy subtitle sync.
         // Przy wartości `true` Media3 parsuje napisy podczas ekstrakcji i przekazuje CuesWithTiming,
@@ -200,6 +201,7 @@ internal fun buildPlayerMediaSource(
             .setSelectionFlags(0)
             .build()
     }
+    @Suppress("DEPRECATION") // SingleSampleMediaSource: external subtitles, legacy parity
     val subtitleMediaSource = if (externalSubtitle != null && subtitleConfiguration != null) {
         val subtitleDataSourceFactory = createDataSourceFactory(
             context = context,

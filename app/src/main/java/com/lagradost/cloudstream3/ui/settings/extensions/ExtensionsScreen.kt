@@ -1,3 +1,5 @@
+@file:Suppress("DEPRECATION") // SettingsProvidersScreen.toStringRes: no replacement yet
+
 package com.lagradost.cloudstream3.ui.settings.extensions
 
 import android.annotation.SuppressLint

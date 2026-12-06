@@ -266,7 +266,7 @@ fun TvShowMoreGridScreen(
         when {
             isRefreshError -> TvErrorState(
                 illustration = R.drawable.tv_empty_error,
-                message = (refresh as LoadState.Error).error.message
+                message = refresh.error.message
                     ?: stringResource(R.string.error),
                 retryText = stringResource(R.string.tv_player_retry),
                 onRetry = { pagingItems.retry() },

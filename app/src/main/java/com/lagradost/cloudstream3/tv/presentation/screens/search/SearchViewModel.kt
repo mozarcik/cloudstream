@@ -208,9 +208,9 @@ class SearchViewModel : ViewModel() {
                 return@update state
             }
 
-            val updatedSections = state.sections.set(
-                index = sectionIndex,
-                element = currentSection.copy(state = sectionState, hasNext = hasNext)
+            val updatedSections = state.sections.replacingAt(
+                sectionIndex,
+                currentSection.copy(state = sectionState, hasNext = hasNext)
             )
 
             state.copy(

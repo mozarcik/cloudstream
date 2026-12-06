@@ -190,7 +190,7 @@ internal object HomeSourcesStateReducer {
             ranked.forEach { candidate ->
                 if (keptQuick.size >= QUICK_SOURCES_LIMIT) return@forEach
                 if (keptQuick.none { quick -> quick.sourceId() == candidate.sourceId() }) {
-                    keptQuick = keptQuick.add(candidate)
+                    keptQuick = keptQuick.adding(candidate)
                 }
             }
         }
@@ -219,9 +219,9 @@ internal object HomeSourcesStateReducer {
         val selected = selectedSource?.let { sourceById[it.sourceId()] ?: it }
         if (selected != null && quickSources.none { source -> source.sourceId() == selected.sourceId() }) {
             quickSources = when {
-                quickSources.size < QUICK_SOURCES_LIMIT -> quickSources.add(selected)
-                quickSources.isNotEmpty() -> quickSources.set(quickSources.lastIndex, selected)
-                else -> quickSources.add(selected)
+                quickSources.size < QUICK_SOURCES_LIMIT -> quickSources.adding(selected)
+                quickSources.isNotEmpty() -> quickSources.replacingAt(quickSources.lastIndex, selected)
+                else -> quickSources.adding(selected)
             }
         }
 
