@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.BrightnessMedium
 import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.Icon
@@ -257,7 +258,7 @@ internal fun PhoneGestureOverlay(state: PhoneGestureState, modifier: Modifier = 
                     .clip(PhoneShapes.Card).background(Color(0x99000000)).padding(vertical = 14.dp, horizontal = 14.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Icon(if (kind == SwipeKind.Volume) Icons.Default.VolumeUp else Icons.Default.BrightnessMedium, null, tint = PhoneColors.Text, modifier = Modifier.size(24.dp))
+                Icon(if (kind == SwipeKind.Volume) Icons.AutoMirrored.Filled.VolumeUp else Icons.Default.BrightnessMedium, null, tint = PhoneColors.Text, modifier = Modifier.size(24.dp))
                 Box(Modifier.padding(top = 10.dp).width(6.dp).height(120.dp).clip(PhoneShapes.Pill).background(Color(0x40FFFFFF)), contentAlignment = Alignment.BottomCenter) {
                     Box(Modifier.width(6.dp).height((120 * state.level).dp).background(LocalPhoneAccent.current))
                 }

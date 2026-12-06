@@ -123,6 +123,22 @@ internal class TvLibraryMenuViewModel : ViewModel() {
         return pinned
     }
 
+    /**
+     * Reloads one account's lists from its server, skipping its cache (e.g. TMDB keeps its library for a while).
+     * Does nothing while that account is already loading.
+     */
+    fun refreshProvider(providerName: String) {
+        val api = AccountManager.syncApis.firstOrNull { it.isAvailable && it.name == providerName } ?: return
+        if (_providers.value.firstOrNull { it.providerName == providerName }?.isLoading == true) return
+        api.requireLibraryRefresh = true
+        if (_providers.value.none { it.providerName == providerName }) {
+            _providers.update { it + ProviderLists(providerName) }
+        } else {
+            update(providerName) { it.copy(isLoading = true) }
+        }
+        viewModelScope.launch { loadProvider(api) }
+    }
+
     private fun load(force: Boolean) {
         // Local (always available) goes last, below the signed-in accounts.
         val localName = AccountManager.localListApi.name

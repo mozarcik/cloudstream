@@ -520,7 +520,7 @@ private fun InfoCard(d: MovieDetails, isSeries: Boolean) {
     }
     val score = detailsRatingText(d.score)?.let { stringResource(R.string.tv_details_score_format, it) }.orEmpty()
     val type = d.type?.name.orEmpty()
-    val seasons = if (isSeries && d.seasonCount != null) stringResource(R.string.phone_seasons_episodes, d.seasonCount ?: 0, d.episodeCount ?: 0) else ""
+    val seasons = if (isSeries && d.seasonCount != null) stringResource(R.string.phone_seasons_episodes, d.seasonCount, d.episodeCount ?: 0) else ""
     val next = d.nextAiring?.let {
         val date = java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM).format(java.util.Date(it.unixTime * 1000L))
         stringResource(R.string.phone_next_episode_value, it.season ?: 1, it.episode, date)

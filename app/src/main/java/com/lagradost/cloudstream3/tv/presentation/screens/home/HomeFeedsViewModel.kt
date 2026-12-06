@@ -118,9 +118,9 @@ class HomeFeedsViewModel(
             }
 
             state.copy(
-                feedSections = state.feedSections.set(
-                    index = sectionIndex,
-                    element = currentSection.copy(state = sectionState)
+                feedSections = state.feedSections.replacingAt(
+                    sectionIndex,
+                    currentSection.copy(state = sectionState)
                 )
             )
         }

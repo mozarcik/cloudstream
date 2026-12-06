@@ -149,6 +149,8 @@ fun SearchScreen(
                         viewModel.onSearchSubmitted()
                         focusResultsPending = true
                     },
+                    // Focus stays in the field: the phone is still typing into it.
+                    onRemoteTypingPaused = viewModel::onSearchSubmittedIfChanged,
                     pillFocusRequester = pillFocusRequester,
                     textFocusRequester = textFocusRequester,
                     downFocusRequester = if (firstFocusableIndex >= 0) firstResultFocusRequester else null,

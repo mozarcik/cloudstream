@@ -610,7 +610,7 @@ internal fun mediaTypeLabelRes(type: TvType): Int = when (type) {
     TvType.Live -> R.string.livestreams
     TvType.NSFW -> R.string.nsfw
     TvType.Others -> R.string.others
-    else -> with(SettingsProvidersScreen) { type.toStringRes() }
+    else -> @Suppress("DEPRECATION") with(SettingsProvidersScreen) { type.toStringRes() }
 }
 
 @Composable

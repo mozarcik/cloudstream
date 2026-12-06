@@ -33,7 +33,6 @@ internal fun handleDetailsDownloadQuickAction(
                 DetailsDebugTag,
                 "handleDownloadQuickAction ignored (downloading) season=$preferredSeason episode=$preferredEpisode"
             )
-            Unit
         }
 
         MovieDetailsDownloadActionState.Downloaded -> {
