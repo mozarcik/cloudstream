@@ -572,6 +572,7 @@
     <string name="tv_home_no_feeds_message">%1$s doesn\'t provide a home page. Pick another source above.</string>
     <string name="tv_home_no_sources_message">Add a repository and download plugins in Settings › Extensions.</string>
     <string name="tv_feed_empty">No items in this list</string>
+    <string name="tv_grid_refresh">Refresh</string>
     <string name="tv_home_old">Home old</string>
     <string name="tv_grid_badge_movie">MOVIE</string>
     <string name="tv_grid_badge_series">TV SERIES</string>

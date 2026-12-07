@@ -100,7 +100,7 @@ fun rememberTvFocusMemory(initialKey: String? = null): TvFocusMemory {
  */
 @OptIn(ExperimentalComposeUiApi::class)
 fun Modifier.tvFocusTrap(enabled: Boolean = true): Modifier = this
-    .focusProperties { exit = { if (enabled) FocusRequester.Cancel else FocusRequester.Default } }
+    .focusProperties { onExit = { if (enabled) cancelFocusChange() } }
     .focusGroup()
 
 /** Single place for Back handling so overlays close the same way everywhere. */

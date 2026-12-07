@@ -75,6 +75,8 @@ class TvFocusGroup(initialIndex: Int = 0) {
         .onFocusChanged { hasFocus = it.hasFocus }
         .also { isItemComposedCheck = isItemComposed }
         .focusProperties {
+            // onEnter can only cancel; redirecting to the remembered item needs the (deprecated) enter.
+            @Suppress("DEPRECATION")
             enter = {
                 val index = lastIndex
                 when {

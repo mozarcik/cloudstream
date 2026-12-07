@@ -15,6 +15,23 @@ plugins {
 
 val javaTarget = JvmTarget.fromTarget(libs.versions.jvmTarget.get())
 
+/**
+ * Version of this fork: the upstream CloudStream version (versionName in gradle/libs.versions.toml, e.g. 4.9.2)
+ * plus an own build number, e.g. 4.9.2.1. A release build gets it from its tag (-PappVersionName=4.9.2.1,
+ * see .github/workflows/release.yml); every other build uses the upstream version.
+ */
+val appVersionName: String = providers.gradleProperty("appVersionName").orNull?.trim()?.takeIf { it.isNotEmpty() }
+    ?: libs.versions.versionName.get()
+
+/** 4.9.2.1 -> 4_090_201: grows with the upstream part and with the own number (each part below 100). */
+fun versionCodeOf(name: String): Int {
+    val parts = name.substringBefore('-').split('.').map { it.toIntOrNull() ?: -1 }
+    require(parts.size in 3..4 && parts.first() >= 0 && parts.drop(1).all { it in 0..99 }) {
+        "Version '$name' must be X.Y.Z or X.Y.Z.N with numbers, every part after the first below 100"
+    }
+    return parts[0] * 1_000_000 + parts[1] * 10_000 + parts[2] * 100 + parts.getOrElse(3) { 0 }
+}
+
 abstract class GenerateGitHashTask : DefaultTask() {
 
     @get:InputFile
@@ -85,14 +102,12 @@ android {
     }
 
     signingConfigs {
-        // We just use SIGNING_KEY_ALIAS here since it won't change
-        // so won't kill the configuration cache.
-        if (System.getenv("SIGNING_KEY_ALIAS") != null) {
-            create("prerelease") {
-                val tmpFilePath = System.getProperty("user.home") + "/work/_temp/keystore/"
-                val prereleaseStoreFile: File? = File(tmpFilePath).listFiles()?.first()
-
-                storeFile = prereleaseStoreFile?.let { file(it) }
+        // Own release key, only when the keystore is given (CI: decoded from the SIGNING_KEYSTORE_BASE64 secret).
+        // Without it release builds stay unsigned; debug builds always use the debug key.
+        val keystorePath = System.getenv("SIGNING_KEYSTORE_PATH")
+        if (!keystorePath.isNullOrBlank()) {
+            create("release") {
+                storeFile = file(keystorePath)
                 storePassword = System.getenv("SIGNING_STORE_PASSWORD")
                 keyAlias = System.getenv("SIGNING_KEY_ALIAS")
                 keyPassword = System.getenv("SIGNING_KEY_PASSWORD")
@@ -106,8 +121,8 @@ android {
         applicationId = "com.lagradost.cloudstream3"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = libs.versions.versionCode.get().toInt()
-        versionName = libs.versions.versionName.get()
+        versionCode = versionCodeOf(appVersionName)
+        versionName = appVersionName
 
         manifestPlaceholders["target_sdk_version"] = libs.versions.targetSdk.get()
 
@@ -161,6 +176,11 @@ android {
 
     buildTypes {
         release {
+            if (signingConfigs.names.contains("release")) {
+                signingConfig = signingConfigs.getByName("release")
+            } else {
+                logger.warn("No release signing config (SIGNING_KEYSTORE_PATH not set): release APKs are unsigned")
+            }
             isDebuggable = false
             isMinifyEnabled = false
             isShrinkResources = false
@@ -187,11 +207,6 @@ android {
         create("prerelease") {
             dimension = "state"
             applicationIdSuffix = ".prerelease"
-            if (signingConfigs.names.contains("prerelease")) {
-                signingConfig = signingConfigs.getByName("prerelease")
-            } else {
-                logger.warn("No prerelease signing config!")
-            }
             versionNameSuffix = "-PRE"
             versionCode = (System.currentTimeMillis() / 60000).toInt()
         }

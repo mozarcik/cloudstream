@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
@@ -202,7 +203,17 @@ private fun Body(
             )
         }
         dashboardComposable(Screens.LibraryFeedGrid()) {
+            val providers by libraryMenu.providers.collectAsStateWithLifecycle()
+            val providerName = LibraryFeedGridSelectionStore.accountName
+            val listKey = LibraryFeedGridSelectionStore.listKey
+            // After a reload (the refresh button, or a library change elsewhere) the grid shows the new contents.
+            LaunchedEffect(providers, listKey) {
+                val key = listKey ?: return@LaunchedEffect
+                libraryMenu.section(key)?.let { LibraryFeedGridSelectionStore.setSelectedSection(it, key) }
+            }
             LibraryFeedGridScreen(
+                onRefresh = providerName?.takeIf { listKey != null }?.let { name -> { libraryMenu.refreshProvider(name) } },
+                isRefreshing = providers.firstOrNull { it.providerName == providerName }?.isLoading == true,
                 onMediaClick = { item ->
                     if (openTmdbLibraryDetailsScreen(item)) {
                         return@LibraryFeedGridScreen

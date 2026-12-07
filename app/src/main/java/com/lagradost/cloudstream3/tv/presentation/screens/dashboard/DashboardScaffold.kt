@@ -361,7 +361,7 @@ internal fun DashboardScaffold(
             return
         }
         LibraryFeedGridSelectionStore.setAccountName(providerName)
-        LibraryFeedGridSelectionStore.setSelectedSection(section)
+        LibraryFeedGridSelectionStore.setSelectedSection(section, listKey)
         openedListKey = listKey
         isMenuOpen = false
         isMenuExpanded = false
@@ -375,7 +375,7 @@ internal fun DashboardScaffold(
     fun openLibraryListGrid(providerName: String, listKey: String) {
         val section = libraryMenu.section(listKey) ?: return
         LibraryFeedGridSelectionStore.setAccountName(providerName)
-        LibraryFeedGridSelectionStore.setSelectedSection(section)
+        LibraryFeedGridSelectionStore.setSelectedSection(section, listKey)
         openedListKey = null
         navController.navigate(Screens.LibraryFeedGrid())
     }

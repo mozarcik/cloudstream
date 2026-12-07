@@ -1,0 +1,88 @@
+name: Release
+
+# A version tag on new-ui: vX.Y.Z.N, where X.Y.Z is the upstream CloudStream version (versionName in
+# gradle/libs.versions.toml) and N the own build number. Builds the stable app signed with the own key and
+# publishes it as the latest release; the installed app updates when the APK name differs from its version.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Check the tag
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Tag $GITHUB_REF_NAME must look like v4.9.2.1 (upstream version + own build number)"
+            exit 1
+          fi
+          UPSTREAM=$(sed -n 's/^versionName *= *"\(.*\)"/\1/p' gradle/libs.versions.toml)
+          if [ "${VERSION%.*}" != "$UPSTREAM" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not start with the upstream version $UPSTREAM (gradle/libs.versions.toml), expected v$UPSTREAM.N"
+            exit 1
+          fi
+          git fetch origin new-ui
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/new-ui \
+            || { echo "::error::Tag $GITHUB_REF_NAME is not on new-ui"; exit 1; }
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v5
+
+      - name: Unit tests
+        run: ./gradlew :app:testPrereleaseDebugUnitTest :library:jvmTest --stacktrace
+
+      - name: Prepare signing key
+        env:
+          SIGNING_KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+          SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
+          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+        run: .github/scripts/prepare-signing.sh
+
+      - name: Build release APK
+        env:
+          SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
+          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+        run: ./gradlew :app:assembleStableRelease --stacktrace --no-configuration-cache -PappVersionName="$VERSION"
+
+      # The updater compares the APK name (without .apk) with the installed versionName.
+      - name: Name and verify the APK
+        run: |
+          SRC=$(ls app/build/outputs/apk/stable/release/*.apk | head -n 1)
+          mkdir -p dist
+          cp "$SRC" "dist/$VERSION.apk"
+          .github/scripts/verify-apk.sh "dist/$VERSION.apk"
+
+      # Works for a tag pushed from git (the release is created here) and for a release created in the
+      # GitHub UI (the APK is attached to it).
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for attempt in 1 2 3 4 5; do
+            if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+              gh release upload "$GITHUB_REF_NAME" "dist/$VERSION.apk" --clobber && exit 0
+            else
+              gh release create "$GITHUB_REF_NAME" "dist/$VERSION.apk" \
+                --title "$VERSION" --generate-notes --latest --verify-tag && exit 0
+            fi
+            echo "Attempt $attempt failed, retrying..."
+            sleep 10
+          done
+          exit 1

@@ -869,6 +869,7 @@
     <string name="tv_home_no_feeds_message">%1$s nie udostępnia strony głównej. Wybierz powyżej inne źródło.</string>
     <string name="tv_home_no_sources_message">Dodaj repozytorium i pobierz wtyczki w Ustawienia › Rozszerzenia.</string>
     <string name="tv_feed_empty">Brak elementów na tej liście</string>
+    <string name="tv_grid_refresh">Odśwież</string>
     <string name="tv_home_old">Stara strona główna</string>
     <string name="tv_grid_badge_movie">FILM</string>
     <string name="tv_grid_badge_series">SERIAL</string>

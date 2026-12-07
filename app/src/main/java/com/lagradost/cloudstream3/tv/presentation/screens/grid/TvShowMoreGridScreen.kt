@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Sort
 import androidx.compose.material.icons.outlined.Inbox
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
@@ -57,6 +58,7 @@ import com.lagradost.cloudstream3.tv.presentation.common.TvButton
 import com.lagradost.cloudstream3.tv.presentation.common.TvEmptyState
 import com.lagradost.cloudstream3.tv.presentation.common.TvErrorState
 import com.lagradost.cloudstream3.tv.presentation.common.TvFocusedItemTitle
+import com.lagradost.cloudstream3.tv.presentation.common.TvIconButton
 import com.lagradost.cloudstream3.tv.presentation.common.TvListRow
 import com.lagradost.cloudstream3.tv.presentation.common.TvRowLeading
 import com.lagradost.cloudstream3.tv.presentation.focus.FocusRequestEffect
@@ -90,7 +92,10 @@ data class TvGridSort(
  * subtitle and optional "Sort: ..." button, a 6-column paged poster grid, and the loading /
  * empty / error states. Callers only supply the data source and the focus store.
  *
- * The top bar is hidden meanwhile. D-pad: Up from the first row goes to the sort button (or stays in the grid); OK in the sort
+ * With [onRefresh] an icon-only refresh button sits at the right end of the header ([isRefreshing] spins it).
+ *
+ * The top bar is hidden meanwhile. D-pad: Up from the first row goes to the sort button (else the refresh button,
+ * else it stays in the grid); OK in the sort
  * panel selects, closes the panel and moves focus to the first poster; Back closes the panel,
  * otherwise it leaves the screen (handled by navigation) and Back from details restores focus to
  * the poster that was opened.
@@ -105,11 +110,15 @@ fun TvShowMoreGridScreen(
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     sort: TvGridSort? = null,
+    onRefresh: (() -> Unit)? = null,
+    isRefreshing: Boolean = false,
 ) {
     val gridState = rememberLazyGridState()
     val focusGroup = focusStore.group
     val firstItemFocusRequester = focusGroup.itemRequester(0)
     val sortButtonFocusRequester = remember { FocusRequester() }
+    val refreshButtonFocusRequester = remember { FocusRequester() }
+    val hasHeaderActions = sort != null || onRefresh != null
     val retryFocusRequester = remember { FocusRequester() }
 
     var isSortPanelOpen by rememberSaveable(screenKey) { mutableStateOf(false) }
@@ -220,7 +229,7 @@ fun TvShowMoreGridScreen(
                 contentAlignment = Alignment.CenterEnd,
                 modifier = Modifier
                     .width(TvDimens.GridFocusedTitleSlotWidth)
-                    .padding(end = if (sort != null) TvDimens.GridFocusedTitleSortGap else 0.dp),
+                    .padding(end = if (hasHeaderActions) TvDimens.GridFocusedTitleSortGap else 0.dp),
             ) {
                 TvFocusedItemTitle(focusedItem)
             }
@@ -236,6 +245,19 @@ fun TvShowMoreGridScreen(
                         .focusProperties { up = FocusRequester.Cancel },
                 )
             }
+            if (onRefresh != null) {
+                if (sort != null) Spacer(Modifier.width(TvDimens.ButtonIconGap * 2))
+                TvIconButton(
+                    icon = Icons.Outlined.Refresh,
+                    contentDescription = stringResource(R.string.tv_grid_refresh),
+                    onClick = { if (!isRefreshing) onRefresh() },
+                    size = TvDimens.GridSortButtonHeight,
+                    spinning = isRefreshing,
+                    modifier = Modifier
+                        .focusRequester(refreshButtonFocusRequester)
+                        .focusProperties { up = FocusRequester.Cancel },
+                )
+            }
         }
 
         Spacer(Modifier.height(TvDimens.GridHeaderBottomPadding))
@@ -244,7 +266,7 @@ fun TvShowMoreGridScreen(
         when {
             isRefreshError -> TvErrorState(
                 illustration = R.drawable.tv_empty_error,
-                message = (refresh as LoadState.Error).error.message
+                message = refresh.error.message
                     ?: stringResource(R.string.error),
                 retryText = stringResource(R.string.tv_player_retry),
                 onRetry = { pagingItems.retry() },
@@ -269,7 +291,11 @@ fun TvShowMoreGridScreen(
                 },
                 focusGroup = focusGroup,
                 holdEntry = { isRestoring },
-                upFocusRequester = if (sort != null) sortButtonFocusRequester else FocusRequester.Cancel,
+                upFocusRequester = when {
+                    sort != null -> sortButtonFocusRequester
+                    onRefresh != null -> refreshButtonFocusRequester
+                    else -> FocusRequester.Cancel
+                },
                 modifier = Modifier
                     .fillMaxSize()
                     .onFocusChanged { state -> if (!state.hasFocus) focusedItem.value = null },
