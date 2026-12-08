@@ -2,6 +2,7 @@ package com.lagradost.cloudstream3.tv.compat.home
 
 import com.lagradost.cloudstream3.APIHolder
 import com.lagradost.cloudstream3.MainAPI
+import com.lagradost.cloudstream3.plugins.PluginManager
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -30,6 +31,9 @@ object SourceRepository {
         return if (filtered.isNotEmpty()) filtered else allApis
     }
     
+    /** True once the plugin bootstrap at start has loaded every plugin (local plugins are its last step). */
+    fun arePluginsLoaded(): Boolean = PluginManager.loadedLocalPlugins
+
     /**
      * Ustawia wybrany API provider.
      */

@@ -50,11 +50,13 @@ class HomeSourcesViewModel(
             }.state
         }
 
+        // Not persisted: the selected source can disappear only for a moment (plugin update reloads it),
+        // and the saved one should come back on the next start. Only the user's choice is saved.
         refreshResult?.fallbackSource?.let { source ->
             applySourceSelection(
                 source = source,
                 incrementUsage = false,
-                persistLegacySelection = true
+                persistLegacySelection = false
             )
         }
     }

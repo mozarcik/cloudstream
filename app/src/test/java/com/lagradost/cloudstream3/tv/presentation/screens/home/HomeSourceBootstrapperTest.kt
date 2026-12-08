@@ -8,15 +8,43 @@ import org.junit.Test
 
 class HomeSourceBootstrapperTest {
     @Test
-    fun `resolveImmediateHomeSelection returns single available source even when saved source differs`() {
-        val onlySource = testSource("Local")
+    fun `resolveImmediateHomeSelection waits for saved source while plugins are loading`() {
+        val firstLoaded = testSource("Local")
 
         val selectedSource = resolveImmediateHomeSelection(
-            availableSources = listOf(onlySource),
-            savedSourceName = "Stare Zrodlo"
+            availableSources = listOf(firstLoaded),
+            savedSourceName = "Simkl",
+            pluginsLoaded = false
         )
 
-        assertEquals(onlySource, selectedSource)
+        assertNull(selectedSource)
+    }
+
+    @Test
+    fun `resolveImmediateHomeSelection falls back to first source once plugins are loaded`() {
+        val local = testSource("Local")
+        val simkl = testSource("Simkl")
+
+        val selectedSource = resolveImmediateHomeSelection(
+            availableSources = listOf(local, simkl),
+            savedSourceName = "Trakt",
+            pluginsLoaded = true
+        )
+
+        assertEquals(local, selectedSource)
+    }
+
+    @Test
+    fun `resolveImmediateHomeSelection returns first source when nothing is saved`() {
+        val local = testSource("Local")
+
+        val selectedSource = resolveImmediateHomeSelection(
+            availableSources = listOf(local),
+            savedSourceName = null,
+            pluginsLoaded = false
+        )
+
+        assertEquals(local, selectedSource)
     }
 
     @Test
@@ -26,7 +54,8 @@ class HomeSourceBootstrapperTest {
 
         val selectedSource = resolveImmediateHomeSelection(
             availableSources = listOf(local, simkl),
-            savedSourceName = "Simkl"
+            savedSourceName = "Simkl",
+            pluginsLoaded = false
         )
 
         assertEquals(simkl, selectedSource)
@@ -39,7 +68,8 @@ class HomeSourceBootstrapperTest {
 
         val selectedSource = resolveImmediateHomeSelection(
             availableSources = listOf(local, simkl),
-            savedSourceName = "Trakt"
+            savedSourceName = "Trakt",
+            pluginsLoaded = false
         )
 
         assertNull(selectedSource)
