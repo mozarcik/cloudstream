@@ -1,8 +1,9 @@
 name: Release
 
 # A version tag on new-ui: vX.Y.Z.N, where X.Y.Z is the upstream CloudStream version (versionName in
-# gradle/libs.versions.toml) and N the own build number. Builds the stable app signed with the own key and
-# publishes it as the latest release; the installed app updates when the APK name differs from its version.
+# gradle/libs.versions.toml) and N the own build number. This is the only workflow that builds the app: it
+# builds the pre-release app (prereleaseRelease, com.lagradost.cloudstream3.prerelease) signed with the own key,
+# publishes it as the latest GitHub release and uploads it to Solaris as the stable app.
 on:
   push:
     tags: ["v*"]
@@ -59,12 +60,12 @@ jobs:
           SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
           SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
           SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
-        run: ./gradlew :app:assembleStableRelease --stacktrace --no-configuration-cache -PappVersionName="$VERSION"
+        # No configuration cache: the pre-release versionCode is the build time.
+        run: ./gradlew :app:assemblePrereleaseRelease --stacktrace --no-configuration-cache -PappVersionName="$VERSION"
 
-      # The updater compares the APK name (without .apk) with the installed versionName.
       - name: Name and verify the APK
         run: |
-          SRC=$(ls app/build/outputs/apk/stable/release/*.apk | head -n 1)
+          SRC=$(ls app/build/outputs/apk/prerelease/release/*.apk | head -n 1)
           mkdir -p dist
           cp "$SRC" "dist/$VERSION.apk"
           .github/scripts/verify-apk.sh "dist/$VERSION.apk"
@@ -86,3 +87,45 @@ jobs:
             sleep 10
           done
           exit 1
+
+      # The installed pre-release app looks for updates at the "pre-release" tag (it compares the tag's commit
+      # with its own), so the tag and its release follow every release.
+      - name: Move the pre-release tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete pre-release --cleanup-tag --yes || true
+          git push origin :refs/tags/pre-release || true
+          for attempt in 1 2 3 4 5; do
+            gh release create pre-release "dist/$VERSION.apk" \
+              --prerelease \
+              --target "$GITHUB_SHA" \
+              --title "Pre-release ($VERSION)" \
+              --notes "Ta sama wersja co $GITHUB_REF_NAME." && exit 0
+            echo "Attempt $attempt failed, retrying..."
+            sleep 10
+          done
+          exit 1
+
+      # Secrets: STORE_URL (e.g. https://solaris.motyczko.pl, without a trailing /) and STORE_CI_TOKEN (CI token
+      # from Solaris). Solaris pins the signing certificate on the first upload; the APK is always signed with
+      # the own key here (prepare-signing.sh stops the build without it). Sent on the stable channel, so Solaris
+      # offers it as the app, not as a test version.
+      - name: Publish to Solaris
+        env:
+          STORE_URL: ${{ secrets.STORE_URL }}
+          STORE_CI_TOKEN: ${{ secrets.STORE_CI_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -z "$STORE_URL" ] || [ -z "$STORE_CI_TOKEN" ]; then
+            echo "::warning::STORE_URL / STORE_CI_TOKEN not set - skipping Solaris upload."
+            exit 0
+          fi
+          # Changelog = the GitHub release body (--form-string: @ and < are not interpreted)
+          BODY=$(gh release view "$GITHUB_REF_NAME" --json body --jq .body)
+          curl --fail-with-body -sS \
+            -H "Authorization: Bearer $STORE_CI_TOKEN" \
+            -F "apk[]=@dist/$VERSION.apk" \
+            --form-string "channel=stable" \
+            --form-string "changelog=$BODY" \
+            "$STORE_URL/api/ci/releases"

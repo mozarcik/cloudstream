@@ -1,6 +1,6 @@
 name: CI
 
-# Every pull request: unit tests and a debug build (downloadable as an artifact).
+# Every pull request: unit tests only. The app itself is built only by the Release workflow (version tag).
 on:
   pull_request:
   workflow_dispatch:
@@ -29,11 +29,10 @@ jobs:
       - name: Unit tests
         run: ./gradlew :app:testPrereleaseDebugUnitTest :library:jvmTest --stacktrace
 
-      - name: Build debug APK
-        run: ./gradlew :app:assemblePrereleaseDebug --stacktrace
-
-      - name: Upload APK
+      - name: Upload test reports
+        if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: pull-request-build
-          path: app/build/outputs/apk/prerelease/debug/*.apk
+          name: test-reports
+          path: "**/build/reports/tests/**"
+          if-no-files-found: ignore
