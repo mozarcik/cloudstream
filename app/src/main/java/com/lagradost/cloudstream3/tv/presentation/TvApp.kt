@@ -48,6 +48,7 @@ import com.lagradost.cloudstream3.tv.presentation.screens.player.PlayerStartTarg
 import com.lagradost.cloudstream3.tv.presentation.screens.player.TvPlayerScreen
 import com.lagradost.cloudstream3.tv.presentation.screens.player.TvPlayerScreenViewModel
 import com.lagradost.cloudstream3.tv.presentation.screens.player.createPlayerSavedStateHandle
+import com.lagradost.cloudstream3.tv.presentation.screens.update.AppUpdateDialogHost
 import java.net.URLDecoder
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
@@ -129,6 +130,8 @@ fun TvApp(
             }
         }
     }
+
+    AppUpdateDialogHost()
 
     fun resolvePreferredSourceApiName(): String? {
         return runCatching { SourceRepository.getCurrentApiOrDefault().name }

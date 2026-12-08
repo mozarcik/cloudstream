@@ -9,56 +9,50 @@ data class HomeInitialSourceSelection(
     val source: MainAPI?,
 )
 
+/**
+ * Picks the home source on start: the saved one as soon as its plugin is loaded. Plugins load in
+ * parallel, so the list grows one provider at a time; falling back to the first source happens only
+ * once all plugins are loaded (or after [pollAttempts] x [pollDelayMs]).
+ */
 class HomeSourceBootstrapper(
     private val sourceSelectionRepository: HomeSourceSelectionRepository,
-    private val pollAttempts: Int = 50,
+    private val arePluginsLoaded: () -> Boolean = SourceRepository::arePluginsLoaded,
+    private val pollAttempts: Int = 150,
     private val pollDelayMs: Long = 100L,
 ) {
     suspend fun awaitInitialSelection(): HomeInitialSourceSelection {
         val savedSourceName = sourceSelectionRepository.getSelectedSourceName()
-        var fallbackSource: MainAPI? = null
 
         repeat(pollAttempts) {
-            val availableSources = SourceRepository.getAvailableApis()
             resolveImmediateHomeSelection(
-                availableSources = availableSources,
-                savedSourceName = savedSourceName
+                availableSources = SourceRepository.getAvailableApis(),
+                savedSourceName = savedSourceName,
+                pluginsLoaded = arePluginsLoaded(),
             )?.let { selectedSource ->
-                return HomeInitialSourceSelection(
-                    source = selectedSource,
-                )
-            }
-
-            if (availableSources.isNotEmpty()) {
-                if (fallbackSource == null) {
-                    fallbackSource = availableSources.firstOrNull()
-                }
+                return HomeInitialSourceSelection(source = selectedSource)
             }
 
             delay(pollDelayMs)
         }
 
-        val finalAvailableSources = SourceRepository.getAvailableApis()
-        val resolvedSource = resolveImmediateHomeSelection(
-            availableSources = finalAvailableSources,
-            savedSourceName = savedSourceName
-        ) ?: fallbackSource ?: finalAvailableSources.firstOrNull()
-
         return HomeInitialSourceSelection(
-            source = resolvedSource,
+            source = SourceRepository.getAvailableApis().firstOrNull(),
         )
     }
 }
 
+/** Null means: wait, the saved source may still be loading. */
 internal fun resolveImmediateHomeSelection(
     availableSources: List<MainAPI>,
     savedSourceName: String?,
+    pluginsLoaded: Boolean,
 ): MainAPI? {
     if (availableSources.isEmpty()) return null
-    if (availableSources.size == 1) return availableSources.first()
-    if (savedSourceName.isNullOrBlank()) return availableSources.firstOrNull()
+    if (savedSourceName.isNullOrBlank()) return availableSources.first()
 
-    return availableSources.firstOrNull { source ->
-        source.name == savedSourceName
+    availableSources.firstOrNull { source -> source.name == savedSourceName }?.let { source ->
+        return source
     }
+
+    return if (pluginsLoaded) availableSources.first() else null
 }

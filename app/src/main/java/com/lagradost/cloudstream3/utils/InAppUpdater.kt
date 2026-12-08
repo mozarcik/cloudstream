@@ -75,7 +75,7 @@ object InAppUpdater {
     )
 
     @Serializable
-    private data class Update(
+    data class Update(
         @JsonProperty("shouldUpdate") @SerialName("shouldUpdate") val shouldUpdate: Boolean,
         @JsonProperty("updateURL") @SerialName("updateURL") val updateURL: String?,
         @JsonProperty("updateVersion") @SerialName("updateVersion") val updateVersion: String?,
@@ -83,7 +83,7 @@ object InAppUpdater {
         @JsonProperty("updateNodeId") @SerialName("updateNodeId") val updateNodeId: String?,
     )
 
-    private suspend fun Activity.getAppUpdate(installPrerelease: Boolean): Update {
+    suspend fun Activity.getAppUpdate(installPrerelease: Boolean): Update {
         return try {
             when {
                 // No updates on debug version
@@ -184,7 +184,7 @@ object InAppUpdater {
 
     private val updateLock = Mutex()
 
-    private suspend fun Activity.downloadUpdate(url: String): Boolean {
+    suspend fun Activity.downloadUpdate(url: String): Boolean {
         try {
             Log.d(LOG_TAG, "Downloading update: $url")
             val appUpdateName = "CloudStream"

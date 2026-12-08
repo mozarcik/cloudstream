@@ -34,6 +34,7 @@ import com.lagradost.cloudstream3.CloudstreamAppRedirectHandler
 import com.lagradost.cloudstream3.CommonActivity
 import com.lagradost.cloudstream3.CommonActivity.setActivityInstance
 import com.lagradost.cloudstream3.network.initClient
+import com.lagradost.cloudstream3.tv.compat.TvAppUpdates
 import com.lagradost.cloudstream3.tv.compat.TvPluginBootstrap
 import com.lagradost.cloudstream3.tv.presentation.TvApp
 import com.lagradost.cloudstream3.tv.presentation.screens.gallery.TvDebugGallery
@@ -66,6 +67,13 @@ class TvMainActivity : AppCompatActivity() {
                 TvPluginBootstrap.bootstrap(this@TvMainActivity)
             } catch (e: Exception) {
                 Log.e("TvMainActivity", "Failed to load plugins", e)
+            }
+        }
+
+        // Once per launch, not on configuration changes. The dialog is shown by TvApp.
+        if (savedInstanceState == null) {
+            lifecycleScope.launch(Dispatchers.IO) {
+                TvAppUpdates.check(this@TvMainActivity, fromUser = false)
             }
         }
 
