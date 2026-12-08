@@ -8,6 +8,7 @@ import androidx.fragment.app.FragmentActivity
 import androidx.preference.PreferenceManager
 import com.lagradost.cloudstream3.AutoDownloadMode
 import com.lagradost.cloudstream3.BuildConfig
+import com.lagradost.cloudstream3.tv.compat.TvAppUpdates
 import com.lagradost.cloudstream3.tv.presentation.screens.gallery.TvDebugGallery
 import com.lagradost.cloudstream3.CloudStreamApp.Companion.getActivity
 import com.lagradost.cloudstream3.CloudStreamApp.Companion.setKey
@@ -25,7 +26,6 @@ import com.lagradost.cloudstream3.utils.BackupUtils
 import com.lagradost.cloudstream3.utils.BackupUtils.restorePrompt
 import com.lagradost.cloudstream3.utils.Coroutines.ioSafe
 import com.lagradost.cloudstream3.utils.InAppUpdater.installPreReleaseIfNeeded
-import com.lagradost.cloudstream3.utils.InAppUpdater.runAutoUpdate
 import com.lagradost.cloudstream3.utils.UIHelper.clipboardHelper
 import com.lagradost.cloudstream3.utils.downloader.VideoDownloadManager
 import com.lagradost.cloudstream3.utils.txt
@@ -124,7 +124,7 @@ class UpdatesSettingsFeature(
                         action = {
                             val activity = context.getActivity() ?: return@itemEntry
                             ioSafe {
-                                if (!activity.runAutoUpdate(checkAutoUpdate = false)) {
+                                if (!TvAppUpdates.check(activity, fromUser = true)) {
                                     activity.runOnUiThread {
                                         showToast(R.string.no_update_found)
                                     }
