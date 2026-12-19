@@ -79,7 +79,7 @@ internal fun PhoneUpNextCard(
         AsyncImage(upNext.posterUri, null, contentScale = ContentScale.Crop, modifier = Modifier.size(64.dp, 96.dp).clip(RoundedCornerShape(10.dp)).background(PhoneColors.Placeholder))
         Column(Modifier.weight(1f)) {
             Text(stringResource(R.string.tv_player_up_next).uppercase(), style = PhoneText.Kicker, color = LocalPhoneAccent.current)
-            Text(listOfNotNull(upNext.label, upNext.title).joinToString(" • "), style = PhoneText.Row.copy(fontSize = 15.sp), color = PhoneColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
+            Text(listOfNotNull(upNext.label, upNext.title).joinToString(" • "), style = PhoneText.ContentRow.copy(fontSize = 15.sp), color = PhoneColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
             if (!upNext.description.isNullOrBlank()) Text(upNext.description, style = PhoneText.Meta.copy(fontSize = 12.sp), color = PhoneColors.Text2, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
             Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (autoplay) {

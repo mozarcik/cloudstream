@@ -141,7 +141,7 @@ private fun LoadingContent(title: String, posterUri: String?, backdropUri: Strin
         }
         Row(Modifier.padding(horizontal = 16.dp).pullUp(84.dp), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.Bottom) {
             CsPosterImage(posterUri.orEmpty(), title, Modifier.size(108.dp, 162.dp))
-            Text(title, style = PhoneText.Level.copy(fontSize = 28.sp), color = PhoneColors.Text, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            Text(title, style = PhoneText.ContentTitle.copy(fontSize = 28.sp), color = PhoneColors.Text, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         }
         Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(Modifier.fillMaxWidth().height(52.dp).clip(PhoneShapes.Pill).background(PhoneColors.Card))
@@ -373,7 +373,7 @@ private fun Hero(details: MovieDetails, isSeries: Boolean, onBack: () -> Unit) {
         Column(Modifier.weight(1f).padding(bottom = 2.dp)) {
             val kind = if (isSeries) stringResource(R.string.tv_series_singular) else stringResource(R.string.movies_singular)
             Text(listOf(kind, details.providerName).filter { it.isNotBlank() }.joinToString(" • "), style = PhoneText.Meta, color = LocalPhoneAccent.current, maxLines = 1)
-            Text(details.name, style = PhoneText.Level.copy(fontSize = androidx.compose.ui.unit.TextUnit(28f, androidx.compose.ui.unit.TextUnitType.Sp)), color = PhoneColors.Text, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
+            Text(details.name, style = PhoneText.ContentTitle.copy(fontSize = androidx.compose.ui.unit.TextUnit(28f, androidx.compose.ui.unit.TextUnitType.Sp)), color = PhoneColors.Text, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
             val rating = details.score?.toDouble(10)?.takeIf { it >= 1.0 }?.let { "★ " + "%.1f".format(it) }
             val meta = listOfNotNull(rating, details.releaseDate.takeIf { it.isNotBlank() }?.take(4), details.duration.takeIf { it.isNotBlank() }).joinToString(" • ")
             if (meta.isNotEmpty()) Text(meta, style = PhoneText.Meta, color = PhoneColors.Body, modifier = Modifier.padding(top = 8.dp))

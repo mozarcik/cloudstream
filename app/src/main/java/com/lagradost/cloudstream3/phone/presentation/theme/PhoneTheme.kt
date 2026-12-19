@@ -11,7 +11,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lagradost.cloudstream3.designsystem.CsColors
-import com.lagradost.cloudstream3.designsystem.FigtreeFontFamily
+import com.lagradost.cloudstream3.designsystem.RobotoCondensedFontFamily
+import com.lagradost.cloudstream3.designsystem.RobotoFontFamily
 
 /** Phone-only colors; the palette shared with TV lives in [CsColors]. */
 object PhoneColors {
@@ -66,23 +67,32 @@ object PhoneShapes {
 
 object PhoneText {
     private fun s(size: Float, w: FontWeight, lh: Float? = null) = TextStyle(
-        fontFamily = FigtreeFontFamily,
+        fontFamily = RobotoFontFamily,
         fontWeight = w,
         fontSize = size.sp,
         lineHeight = lh?.sp ?: TextStyle.Default.lineHeight,
     )
+
+    /** Roboto Condensed: content titles, uppercase labels and grey metadata lines (see [RobotoCondensedFontFamily]). */
+    private fun c(size: Float, w: FontWeight, lh: Float? = null) =
+        s(size, w, lh).copy(fontFamily = RobotoCondensedFontFamily)
 
     val Title = s(34f, FontWeight.ExtraBold)
     val Level = s(24f, FontWeight.ExtraBold)
     val Section = s(20f, FontWeight.ExtraBold)
     val Row = s(16f, FontWeight.SemiBold)
     val Body = s(15f, FontWeight.Normal, 23f)
-    val Meta = s(13f, FontWeight.Medium)
+    val Meta = c(13f, FontWeight.Medium)
     val Button = s(15f, FontWeight.Bold)
     val ButtonLarge = s(16f, FontWeight.Bold)
-    val Kicker = s(11f, FontWeight.Bold).copy(letterSpacing = 0.1.sp)
-    val PosterTitle = s(13f, FontWeight.SemiBold, 16f)
+    val Kicker = c(11f, FontWeight.Bold).copy(letterSpacing = 0.1.sp)
+    val PosterTitle = c(13f, FontWeight.SemiBold, 16f)
     val Chip = s(14f, FontWeight.SemiBold)
+
+    /** Title of a movie / series (hero, details, player). Screen titles use [Level]. */
+    val ContentTitle = c(24f, FontWeight.ExtraBold)
+    /** Title in a list row or player line (episode, download). */
+    val ContentRow = c(16f, FontWeight.SemiBold)
 }
 
 /** Accent of the current title (per-title HCT accent is applied by detail screens). */

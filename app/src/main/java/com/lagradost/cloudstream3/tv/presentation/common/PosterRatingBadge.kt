@@ -27,7 +27,7 @@ private const val STAR_TO_LINE_RATIO = 0.72f
  * Rating badge in the top-right corner of a poster (mockup "Cards / Rating badge").
  *
  * Drawn on the poster itself instead of a child `Text`: no extra layout node per poster, the star is a
- * path (Figtree has no U+2605, a font-fallback run costs a lot more to shape), and the label layout is
+ * path (Roboto has no U+2605, a font-fallback run costs a lot more to shape), and the label layout is
  * shared by all posters with the same value. Static: nothing here reads focus.
  */
 internal fun Modifier.posterRatingBadge(

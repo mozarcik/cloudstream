@@ -103,7 +103,7 @@ fun ComponentGalleryScreen(onBack: () -> Unit) {
             modifier = Modifier.fillMaxSize(),
         ) {
             section("Colors") { ColorSwatches() }
-            section("Type (Figtree)") { TypeSamples() }
+            section("Type (Roboto / Roboto Condensed)") { TypeSamples() }
             section("Buttons") {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     TvButton(
