@@ -6,13 +6,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextMotion
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Typography
-import com.lagradost.cloudstream3.designsystem.FigtreeFontFamily
+import com.lagradost.cloudstream3.designsystem.RobotoFontFamily
 
 /**
  * Legacy name kept so screens that still reference it (and are not part of the foundation work)
- * keep compiling. The UI font is Figtree now.
+ * keep compiling. The UI font is Roboto now.
  */
-val InterFontFamily: FontFamily = FigtreeFontFamily
+val InterFontFamily: FontFamily = RobotoFontFamily
 
 private val HeadingWeight = FontWeight.SemiBold
 private val CtaWeight = FontWeight.Medium
@@ -24,7 +24,7 @@ val Typography = Typography(
         lineHeight = 64.sp,
         fontWeight = HeadingWeight,
         letterSpacing = (-0.25).sp,
-        fontFamily = FigtreeFontFamily,
+        fontFamily = RobotoFontFamily,
         textMotion = TextMotion.Animated
     ),
     displayMedium = TextStyle(
@@ -32,7 +32,7 @@ val Typography = Typography(
         lineHeight = 52.sp,
         fontWeight = HeadingWeight,
         letterSpacing = 0.sp,
-        fontFamily = FigtreeFontFamily,
+        fontFamily = RobotoFontFamily,
         textMotion = TextMotion.Animated
     ),
     displaySmall = TextStyle(
@@ -40,7 +40,7 @@ val Typography = Typography(
         lineHeight = 44.sp,
         fontWeight = HeadingWeight,
         letterSpacing = 0.sp,
-        fontFamily = FigtreeFontFamily,
+        fontFamily = RobotoFontFamily,
         textMotion = TextMotion.Animated
     ),
     headlineLarge = TextStyle(
@@ -48,7 +48,7 @@ val Typography = Typography(
         lineHeight = 40.sp,
         fontWeight = HeadingWeight,
         letterSpacing = 0.sp,
-        fontFamily = FigtreeFontFamily,
+        fontFamily = RobotoFontFamily,
         textMotion = TextMotion.Animated
     ),
     headlineMedium = TextStyle(
@@ -56,7 +56,7 @@ val Typography = Typography(
         lineHeight = 36.sp,
         fontWeight = HeadingWeight,
         letterSpacing = 0.sp,
-        fontFamily = FigtreeFontFamily,
+        fontFamily = RobotoFontFamily,
         textMotion = TextMotion.Animated
     ),
     headlineSmall = TextStyle(
@@ -64,7 +64,7 @@ val Typography = Typography(
         lineHeight = 32.sp,
         fontWeight = HeadingWeight,
         letterSpacing = 0.sp,
-        fontFamily = FigtreeFontFamily,
+        fontFamily = RobotoFontFamily,
         textMotion = TextMotion.Animated
     ),
     titleLarge = TextStyle(
@@ -72,7 +72,7 @@ val Typography = Typography(
         lineHeight = 28.sp,
         fontWeight = HeadingWeight,
         letterSpacing = 0.sp,
-        fontFamily = FigtreeFontFamily,
+        fontFamily = RobotoFontFamily,
         textMotion = TextMotion.Animated
     ),
     titleMedium = TextStyle(
@@ -80,7 +80,7 @@ val Typography = Typography(
         lineHeight = 24.sp,
         fontWeight = CtaWeight,
         letterSpacing = 0.15.sp,
-        fontFamily = FigtreeFontFamily,
+        fontFamily = RobotoFontFamily,
         textMotion = TextMotion.Animated
     ),
     titleSmall = TextStyle(
@@ -88,7 +88,7 @@ val Typography = Typography(
         lineHeight = 20.sp,
         fontWeight = HeadingWeight,
         letterSpacing = 0.1.sp,
-        fontFamily = FigtreeFontFamily,
+        fontFamily = RobotoFontFamily,
         textMotion = TextMotion.Animated
     ),
     labelLarge = TextStyle(
@@ -96,7 +96,7 @@ val Typography = Typography(
         lineHeight = 20.sp,
         fontWeight = CtaWeight,
         letterSpacing = 0.1.sp,
-        fontFamily = FigtreeFontFamily,
+        fontFamily = RobotoFontFamily,
         textMotion = TextMotion.Animated
     ),
     labelMedium = TextStyle(
@@ -104,7 +104,7 @@ val Typography = Typography(
         lineHeight = 16.sp,
         fontWeight = MetaWeight,
         letterSpacing = 0.1.sp,
-        fontFamily = FigtreeFontFamily,
+        fontFamily = RobotoFontFamily,
         textMotion = TextMotion.Animated
     ),
     labelSmall = TextStyle(
@@ -112,7 +112,7 @@ val Typography = Typography(
         lineHeight = 16.sp,
         fontWeight = CtaWeight,
         letterSpacing = 0.1.sp,
-        fontFamily = FigtreeFontFamily,
+        fontFamily = RobotoFontFamily,
         textMotion = TextMotion.Animated
     ),
     bodyLarge = TextStyle(
@@ -120,7 +120,7 @@ val Typography = Typography(
         lineHeight = 24.sp,
         fontWeight = MetaWeight,
         letterSpacing = 0.5.sp,
-        fontFamily = FigtreeFontFamily,
+        fontFamily = RobotoFontFamily,
         textMotion = TextMotion.Animated
     ),
     bodyMedium = TextStyle(
@@ -128,7 +128,7 @@ val Typography = Typography(
         lineHeight = 20.sp,
         fontWeight = MetaWeight,
         letterSpacing = 0.25.sp,
-        fontFamily = FigtreeFontFamily,
+        fontFamily = RobotoFontFamily,
         textMotion = TextMotion.Animated
     ),
     bodySmall = TextStyle(
@@ -136,7 +136,7 @@ val Typography = Typography(
         lineHeight = 16.sp,
         fontWeight = MetaWeight,
         letterSpacing = 0.2.sp,
-        fontFamily = FigtreeFontFamily,
+        fontFamily = RobotoFontFamily,
         textMotion = TextMotion.Animated
     )
 )

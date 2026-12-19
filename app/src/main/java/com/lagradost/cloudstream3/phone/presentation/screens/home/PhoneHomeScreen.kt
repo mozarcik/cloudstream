@@ -423,7 +423,7 @@ private fun FeaturedPager(items: List<FeaturedItemCompat>, onClick: (FeaturedIte
                 Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.3f to Color.Transparent, 1f to Color(0xEB0E1015))))
                 Column(Modifier.align(Alignment.BottomStart).padding(16.dp)) {
                     CsKicker(stringResource(R.string.phone_featured), color = LocalPhoneAccent.current)
-                    Text(item.name, style = PhoneText.Level.copy(fontSize = 26.sp), color = PhoneColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(item.name, style = PhoneText.ContentTitle.copy(fontSize = 26.sp), color = PhoneColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     val meta = listOfNotNull(item.year?.toString(), item.scoreLabel?.let { "★ $it" }, item.supportingLabel).joinToString(" • ")
                     if (meta.isNotEmpty()) Text(meta, style = PhoneText.Meta, color = PhoneColors.Body, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }

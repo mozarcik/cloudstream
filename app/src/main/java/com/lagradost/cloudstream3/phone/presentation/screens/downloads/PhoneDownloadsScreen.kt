@@ -182,7 +182,7 @@ private fun DownloadRow(
             }
         }
         Column(Modifier.weight(1f).clickable(role = Role.Button) { onOpenDetails(item) }) {
-            Text(item.title, style = PhoneText.Row.copy(fontSize = 14.sp), color = PhoneColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(item.title, style = PhoneText.ContentRow.copy(fontSize = 14.sp), color = PhoneColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(buildMetaLine(item, context), style = PhoneText.Meta.copy(fontSize = 12.sp), color = PhoneColors.Text2, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp))
             if (upload != null) {
                 val label = when (upload.phase) {

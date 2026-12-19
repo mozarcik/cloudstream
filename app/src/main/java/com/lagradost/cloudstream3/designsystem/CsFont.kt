@@ -7,18 +7,30 @@ import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import com.lagradost.cloudstream3.R
 
-/** Figtree variable font (axis `wght`); weights below API 26 fall back to the font default. */
+/**
+ * Roboto variable fonts (axis `wght`, Latin + Latin Extended + Cyrillic subset); weights below
+ * API 26 fall back to the font default. Other scripts fall back to the system font.
+ */
 @OptIn(ExperimentalTextApi::class)
-private fun figtree(weight: FontWeight) = Font(
-    resId = R.font.figtree_variable,
+private fun roboto(resId: Int, weight: FontWeight) = Font(
+    resId = resId,
     weight = weight,
     variationSettings = FontVariation.Settings(FontVariation.weight(weight.weight)),
 )
 
-val FigtreeFontFamily = FontFamily(
-    figtree(FontWeight.Normal),
-    figtree(FontWeight.Medium),
-    figtree(FontWeight.SemiBold),
-    figtree(FontWeight.Bold),
-    figtree(FontWeight.ExtraBold),
+private fun family(resId: Int) = FontFamily(
+    roboto(resId, FontWeight.Normal),
+    roboto(resId, FontWeight.Medium),
+    roboto(resId, FontWeight.SemiBold),
+    roboto(resId, FontWeight.Bold),
+    roboto(resId, FontWeight.ExtraBold),
 )
+
+/** Default UI font: headings, buttons, rows, body text. */
+val RobotoFontFamily = family(R.font.roboto_variable)
+
+/**
+ * Narrow companion for content titles, player data (source, quality, time), uppercase labels,
+ * badges and grey metadata lines. Do not use it for headings, buttons or body text.
+ */
+val RobotoCondensedFontFamily = family(R.font.roboto_condensed_variable)

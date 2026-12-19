@@ -265,9 +265,9 @@ private fun ControlsLayer(
         Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Vertical))) {
         Column(Modifier.align(Alignment.TopStart).padding(start = 28.dp, top = 20.dp, end = 80.dp)) {
             val m = state.metadata
-            Text(m.title, style = PhoneText.Level.copy(fontSize = 26.sp), color = PhoneColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(m.title, style = PhoneText.ContentTitle.copy(fontSize = 26.sp), color = PhoneColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
             val episode = listOfNotNull(playerEpisodeLabel(m).takeIf { m.isEpisodeBased }, m.episodeTitle?.takeIf { it.isNotBlank() }).joinToString(" • ")
-            if (episode.isNotEmpty()) Text(episode, style = PhoneText.Row.copy(fontSize = 14.sp), color = PhoneColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
+            if (episode.isNotEmpty()) Text(episode, style = PhoneText.ContentRow.copy(fontSize = 14.sp), color = PhoneColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
             val info = listOfNotNull(state.link.name.takeIf { it.isNotBlank() }, state.link.quality.takeIf { it > 0 }?.let { "${it}p" }).joinToString(" • ")
             if (info.isNotEmpty()) Text(info, style = PhoneText.Meta.copy(fontSize = 12.sp), color = Color(0xFFC8CEDA), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
         }

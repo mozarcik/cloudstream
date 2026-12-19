@@ -10,7 +10,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.lagradost.cloudstream3.designsystem.CsColors
-import com.lagradost.cloudstream3.designsystem.FigtreeFontFamily
+import com.lagradost.cloudstream3.designsystem.RobotoCondensedFontFamily
+import com.lagradost.cloudstream3.designsystem.RobotoFontFamily
 
 /**
  * Single source of design tokens for the TV redesign (mockups "Components" row).
@@ -785,46 +786,53 @@ object TvShapes {
 @Suppress("DEPRECATION")
 object TvTextStyles {
     private fun style(size: Float, weight: FontWeight, lineHeight: Float? = null) = TextStyle(
-        fontFamily = FigtreeFontFamily,
+        fontFamily = RobotoFontFamily,
         fontWeight = weight,
         fontSize = size.sp,
         lineHeight = lineHeight?.sp ?: TextStyle.Default.lineHeight,
     )
 
+    /**
+     * Roboto Condensed roles: content titles, player data (source, quality, time), uppercase labels,
+     * badges and grey metadata lines. Headings, buttons, rows and body text stay [style] (Roboto).
+     */
+    private fun condensed(size: Float, weight: FontWeight, lineHeight: Float? = null) =
+        style(size, weight, lineHeight).copy(fontFamily = RobotoCondensedFontFamily)
+
     /** Mockup: line-height 1, letter-spacing -0.01em. */
-    val Hero = style(48f, FontWeight.Medium, lineHeight = 48f).copy(
+    val Hero = condensed(48f, FontWeight.Medium, lineHeight = 48f).copy(
         letterSpacing = (-0.01).em,
         // Without this Compose adds the font's top/bottom padding to the first/last line (+19 px).
         platformStyle = PlatformTextStyle(includeFontPadding = false),
         lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.Both),
     )
     /** Feed header: title 36 px/700 and source 22 px/500; focused poster title 26/700 + meta 24/500. */
-    val FeedFocusedTitle = style(13f, FontWeight.Bold)
-    val FeedFocusedMeta = style(12f, FontWeight.Medium)
-    val MetaLarge = style(12f, FontWeight.Medium)
+    val FeedFocusedTitle = condensed(13f, FontWeight.Bold)
+    val FeedFocusedMeta = condensed(12f, FontWeight.Medium)
+    val MetaLarge = condensed(12f, FontWeight.Medium)
     val FeaturedBody = style(12f, FontWeight.Normal, lineHeight = 18f)
     val FeaturedSupporting = style(10.5f, FontWeight.Normal)
-    val HeroEyebrow = style(11f, FontWeight.Bold).copy(letterSpacing = 0.12.em)
-    val HeroMeta = style(13f, FontWeight.Medium)
+    val HeroEyebrow = condensed(11f, FontWeight.Bold).copy(letterSpacing = 0.12.em)
+    val HeroMeta = condensed(13f, FontWeight.Medium)
     val HeroSectionTitle = style(14f, FontWeight.Bold)
-    val Badge = style(10f, FontWeight.Bold)
-    val Tile = style(9f, FontWeight.ExtraBold)
+    val Badge = condensed(10f, FontWeight.Bold)
+    val Tile = condensed(9f, FontWeight.ExtraBold)
     val Title = style(36f, FontWeight.ExtraBold)
     val Level = style(24f, FontWeight.ExtraBold)
     val PanelTitle = style(19f, FontWeight.Bold)
     /** Player panels (mockup 36 px/700), crumb 21 px/600, row title 25 px/600, meta 20 px. */
     val PlayerPanelTitle = style(18f, FontWeight.Bold)
-    val PlayerPanelCrumb = style(10.5f, FontWeight.SemiBold)
-    val PlayerPanelRow = style(12.5f, FontWeight.SemiBold)
-    val PlayerPanelMeta = style(10f, FontWeight.Normal)
+    val PlayerPanelCrumb = condensed(10.5f, FontWeight.SemiBold)
+    val PlayerPanelRow = condensed(12.5f, FontWeight.SemiBold)
+    val PlayerPanelMeta = condensed(10f, FontWeight.Normal)
     val PlayerPanelOption = style(12f, FontWeight.Medium)
     /** Controls: time 24 px/600 (tabular), episode line 26 px/600, info line 22 px/500. */
-    val PlayerTime = style(12f, FontWeight.SemiBold).copy(fontFeatureSettings = "tnum")
-    val PlayerEpisode = style(13f, FontWeight.SemiBold)
-    val PlayerInfo = style(11f, FontWeight.Medium)
+    val PlayerTime = condensed(12f, FontWeight.SemiBold).copy(fontFeatureSettings = "tnum")
+    val PlayerEpisode = condensed(13f, FontWeight.SemiBold)
+    val PlayerInfo = condensed(11f, FontWeight.Medium)
     /** Sync panel: delay 72 px/800, cue timestamp 18 px/500, cue text 23 px/500, action 19 px/600. */
-    val PlayerSyncValue = style(36f, FontWeight.ExtraBold).copy(fontFeatureSettings = "tnum")
-    val PlayerSyncTimestamp = style(9f, FontWeight.Medium).copy(fontFeatureSettings = "tnum")
+    val PlayerSyncValue = condensed(36f, FontWeight.ExtraBold).copy(fontFeatureSettings = "tnum")
+    val PlayerSyncTimestamp = condensed(9f, FontWeight.Medium).copy(fontFeatureSettings = "tnum")
     val PlayerSyncCue = style(11.5f, FontWeight.Medium, lineHeight = 15.5f)
     val PlayerSyncAction = style(9.5f, FontWeight.SemiBold)
     val Section = style(18f, FontWeight.Bold)
@@ -833,15 +841,15 @@ object TvTextStyles {
     val SettingsDecorSubtitle = style(14f, FontWeight.Normal)
     val SettingsItemTitle = style(14f, FontWeight.Medium).copy(letterSpacing = 0.01.em)
     val SettingsItemSummary = style(12f, FontWeight.Normal).copy(letterSpacing = 0.01.em)
-    val SettingsCategory = style(11f, FontWeight.Medium).copy(letterSpacing = 0.07.em)
+    val SettingsCategory = condensed(11f, FontWeight.Medium).copy(letterSpacing = 0.07.em)
     val SettingsInfo = style(14f, FontWeight.Normal)
     val SettingsPreviewHeader = style(18f, FontWeight.Bold)
     val SettingsPreviewRow = style(12.5f, FontWeight.SemiBold)
     val SettingsPreviewSubtitle = style(10f, FontWeight.Normal)
-    val SettingsPreviewSection = style(9f, FontWeight.Bold).copy(letterSpacing = 0.12.em)
-    val SettingsTile = style(12f, FontWeight.Bold)
-    val SettingsCode = style(22f, FontWeight.ExtraBold).copy(letterSpacing = 0.12.em)
-    val SettingsLabelSmall = style(9.5f, FontWeight.SemiBold).copy(letterSpacing = 0.1.em)
+    val SettingsPreviewSection = condensed(9f, FontWeight.Bold).copy(letterSpacing = 0.12.em)
+    val SettingsTile = condensed(12f, FontWeight.Bold)
+    val SettingsCode = condensed(22f, FontWeight.ExtraBold).copy(letterSpacing = 0.12.em)
+    val SettingsLabelSmall = condensed(9.5f, FontWeight.SemiBold).copy(letterSpacing = 0.1.em)
     /** Settings rows (mockup 28 px). */
     val Row = style(14f, FontWeight.SemiBold)
     /** Rows in Components / side panels (mockup 26 px). */
@@ -854,31 +862,31 @@ object TvTextStyles {
     val StateMessage = style(15f, FontWeight.Normal, lineHeight = 22.5f)
     val SearchField = style(14f, FontWeight.Medium)
     /** Title shown on a poster that has no image. */
-    val PosterPlaceholderTitle = style(13f, FontWeight.SemiBold, lineHeight = 17f)
+    val PosterPlaceholderTitle = condensed(13f, FontWeight.SemiBold, lineHeight = 17f)
     val SearchFieldSummary = style(10.5f, FontWeight.Medium)
     val SearchErrorRow = style(12f, FontWeight.Medium)
-    val HeroFeatured = style(40f, FontWeight.ExtraBold, lineHeight = 40f).copy(
+    val HeroFeatured = condensed(40f, FontWeight.ExtraBold, lineHeight = 40f).copy(
         letterSpacing = (-0.01).em,
         // Without this Compose adds the font's top/bottom padding to the first/last line (+19 px).
         platformStyle = PlatformTextStyle(includeFontPadding = false),
         lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.Both),
     )
-    val HeroPlayer = style(26f, FontWeight.Medium)
-    val HeroSeries = style(22f, FontWeight.Medium)
-    val EpisodeTitle = style(15f, FontWeight.Bold)
-    val DownloadTitle = style(14f, FontWeight.Bold)
-    val DownloadMeta = style(10.5f, FontWeight.Medium)
+    val HeroPlayer = condensed(26f, FontWeight.Medium)
+    val HeroSeries = condensed(22f, FontWeight.Medium)
+    val EpisodeTitle = condensed(15f, FontWeight.Bold)
+    val DownloadTitle = condensed(14f, FontWeight.Bold)
+    val DownloadMeta = condensed(10.5f, FontWeight.Medium)
     val DownloadDescription = style(10f, FontWeight.Normal)
     val PlayerOption = style(11f, FontWeight.SemiBold)
     /** Notices: title 22 px Bold, text 20 px Medium (mockup PlayerNotices). */
     val PlayerNoticeTitle = style(11f, FontWeight.Bold)
     val PlayerNoticeText = style(10f, FontWeight.Medium, lineHeight = 13f)
-    val PlayerValue = style(11f, FontWeight.Medium)
+    val PlayerValue = condensed(11f, FontWeight.Medium)
     val ButtonLarge = style(13f, FontWeight.SemiBold)
-    val RowSubtitle = style(11f, FontWeight.Normal)
+    val RowSubtitle = condensed(11f, FontWeight.Normal)
     val Body = style(13f, FontWeight.Normal, lineHeight = 19.5f)
-    val Meta = style(11f, FontWeight.Medium)
-    val PanelGroupHeader = style(9.5f, FontWeight.Bold).copy(letterSpacing = 0.12.em)
+    val Meta = condensed(11f, FontWeight.Medium)
+    val PanelGroupHeader = condensed(9.5f, FontWeight.Bold).copy(letterSpacing = 0.12.em)
     val Button = style(12f, FontWeight.SemiBold)
     /** Chips are only 26-28 dp tall: without font padding trimmed the text is clipped at the bottom. */
     val Chip = style(11f, FontWeight.Medium, lineHeight = 14f).copy(
@@ -886,31 +894,31 @@ object TvTextStyles {
         lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.Both),
     )
     val Tab = style(14f, FontWeight.SemiBold)
-    val Eyebrow = style(10f, FontWeight.Bold).copy(letterSpacing = 0.12.em)
+    val Eyebrow = condensed(10f, FontWeight.Bold).copy(letterSpacing = 0.12.em)
     val DialogTitle = style(20f, FontWeight.ExtraBold)
     /** Dialog body: mockup 26 px, line height 1.45. */
     val DialogMessage = style(13f, FontWeight.Normal, lineHeight = 18.85f)
     val DialogBody = style(15f, FontWeight.Normal, lineHeight = 22.5f)
-    val Caption = style(9f, FontWeight.Medium)
+    val Caption = condensed(9f, FontWeight.Medium)
 
     /** Details hero: eyebrow 22 px/600 uppercase +.06em, title 104 px/800 -.015em, meta 26 px/500. */
-    val DetailsEyebrow = style(11f, FontWeight.SemiBold).copy(letterSpacing = 0.06.em)
-    val DetailsTitle = style(42f, FontWeight.Medium, lineHeight = 42f).copy(
+    val DetailsEyebrow = condensed(11f, FontWeight.SemiBold).copy(letterSpacing = 0.06.em)
+    val DetailsTitle = condensed(42f, FontWeight.Medium, lineHeight = 42f).copy(
         letterSpacing = (-0.015).em,
         platformStyle = PlatformTextStyle(includeFontPadding = false),
         lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.Both),
     )
-    val DetailsMeta = style(13f, FontWeight.Medium)
+    val DetailsMeta = condensed(13f, FontWeight.Medium)
     val DetailsNotice = style(12f, FontWeight.Medium)
     /** Cast card: name 22 px/600, role 20 px/400. */
     val CastName = style(11f, FontWeight.SemiBold)
-    val CastRole = style(10f, FontWeight.Normal)
+    val CastRole = condensed(10f, FontWeight.Normal)
     /** "Details" tab: label 20 px/600 uppercase +.1em, value 26 px/500, story 30 px/400 lh 1.55. */
-    val InfoLabel = style(10f, FontWeight.SemiBold).copy(letterSpacing = 0.1.em)
+    val InfoLabel = condensed(10f, FontWeight.SemiBold).copy(letterSpacing = 0.1.em)
     val InfoValue = style(13f, FontWeight.Medium, lineHeight = 17.5f)
     val InfoStory = style(15f, FontWeight.Normal, lineHeight = 23.25f)
     /** Episode row: meta 22 px/500, description 22 px/400 lh 1.45. */
-    val EpisodeMeta = style(11f, FontWeight.Medium)
+    val EpisodeMeta = condensed(11f, FontWeight.Medium)
     val EpisodeDescription = style(11f, FontWeight.Normal, lineHeight = 16f)
     val SeasonTitle = style(13.5f, FontWeight.SemiBold)
 }
