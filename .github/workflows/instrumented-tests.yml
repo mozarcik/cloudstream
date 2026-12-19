@@ -66,8 +66,18 @@ jobs:
           target: google-tv
           arch: x86
           profile: tv_1080p
-          disable-animations: true
-          script: ./gradlew connectedPrereleaseDebugAndroidTest --stacktrace
+          # The action's own "disable animations" step fails on emulator 37.x (adb exit 255 right after boot, before
+          # any test runs), so animations are switched off in the script instead, with retries.
+          disable-animations: false
+          script: |
+            adb wait-for-device
+            for i in 1 2 3 4 5; do
+              adb shell settings put global window_animation_scale 0.0 \
+                && adb shell settings put global transition_animation_scale 0.0 \
+                && adb shell settings put global animator_duration_scale 0.0 && break
+              sleep 3
+            done
+            ./gradlew connectedPrereleaseDebugAndroidTest --stacktrace
 
       - name: Upload test reports
         if: always()
