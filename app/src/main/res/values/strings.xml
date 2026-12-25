@@ -1217,4 +1217,12 @@
         <item quantity="one">Downloading %d extension…</item>
         <item quantity="other">Downloading %d extensions…</item>
     </plurals>
+    <string name="tv_learned_skips_title">Learned intros and credits</string>
+    <string name="tv_learned_skips_description">Press OK twice on a show to forget what was learned for it.</string>
+    <string name="tv_learned_skips_empty">Nothing learned yet.</string>
+    <string name="tv_learned_skips_unknown_show">Unknown show</string>
+    <string name="tv_learned_skips_intro">Intro: %s</string>
+    <string name="tv_learned_skips_intro_pending">Intro: waiting for a similar skip in another episode</string>
+    <string name="tv_learned_skips_credits">Credits: %s before the end</string>
+    <string name="tv_learned_skips_confirm">Press OK again to remove</string>
 </resources>

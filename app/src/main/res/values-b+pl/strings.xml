@@ -1197,4 +1197,12 @@
     <string name="phone_redownload_title">Już pobrane</string>
     <string name="phone_redownload_message">Usunąć pobrany plik, aby pobrać go ponownie, np. z innego źródła?</string>
     <string name="phone_redownload_confirm">Usuń i wybierz źródło</string>
+    <string name="tv_learned_skips_title">Wyuczone czołówki i zakończenia</string>
+    <string name="tv_learned_skips_description">Naciśnij dwa razy OK na serialu, aby usunąć to, czego aplikacja się dla niego nauczyła.</string>
+    <string name="tv_learned_skips_empty">Aplikacja niczego się jeszcze nie nauczyła.</string>
+    <string name="tv_learned_skips_unknown_show">Nieznany serial</string>
+    <string name="tv_learned_skips_intro">Czołówka: %s</string>
+    <string name="tv_learned_skips_intro_pending">Czołówka: czeka na podobne pominięcie w innym odcinku</string>
+    <string name="tv_learned_skips_credits">Napisy końcowe: %s przed końcem</string>
+    <string name="tv_learned_skips_confirm">Naciśnij OK ponownie, aby usunąć</string>
 </resources>

@@ -8,6 +8,7 @@ import com.lagradost.cloudstream3.mvvm.logError
 import com.lagradost.cloudstream3.tv.presentation.screens.player.skip.IntroSkipSample
 import com.lagradost.cloudstream3.tv.presentation.screens.player.skip.PlayerShowStatsStore
 import com.lagradost.cloudstream3.tv.presentation.screens.player.skip.ShowPlaybackStats
+import com.lagradost.cloudstream3.tv.presentation.screens.player.skip.UnknownParentId
 import com.lagradost.cloudstream3.utils.videoskip.SkipAPI
 import com.lagradost.cloudstream3.utils.videoskip.SkipType
 import com.lagradost.cloudstream3.utils.videoskip.VideoSkipStamp
@@ -98,7 +99,7 @@ internal fun buildSkipHints(context: PlayerScreenCoordinatorContext): TvPlayerSk
     val skip = context.skip
     val stamps = skip.stamps.takeIf { skip.stampsEpisodeId == episode.id }.orEmpty()
     val segments = stamps.map { stamp -> stamp.toSegment(context) }.toMutableList()
-    val stats = if (isEpisodeBased(context)) showStats(context, episode.parentId) else ShowPlaybackStats()
+    val stats = if (isLearnable(context)) showStats(context, episode.parentId) else ShowPlaybackStats()
 
     if (stamps.none { it.timestamp.type in OpeningSkipTypes }) {
         stats.learnedIntro()?.let { intro ->
@@ -233,13 +234,14 @@ private fun trackUserSeek(context: PlayerScreenCoordinatorContext, positionMs: L
         val lengthMs = skip.seekEndMs - startMs
         skip.seekStartMs = -1L
         if (startMs <= IntroMaxStartMs && lengthMs in IntroMinLengthMs..IntroMaxLengthMs) {
-            recordIntroSkip(context, IntroSkipSample(startMs = startMs, lengthMs = lengthMs))
+            val episodeId = context.core.currentEpisode?.id
+                recordIntroSkip(context, IntroSkipSample(startMs = startMs, lengthMs = lengthMs, episodeId = episodeId))
         }
     }
 }
 
 private fun recordIntroSkip(context: PlayerScreenCoordinatorContext, sample: IntroSkipSample) {
-    if (!isEpisodeBased(context)) return
+    if (!isLearnable(context)) return
     val parentId = context.core.currentEpisode?.parentId ?: return
     updateShowStats(context, parentId) { stats -> stats.withIntroSkip(sample) }
 }
@@ -250,7 +252,7 @@ private fun recordCreditsLead(
     durationMs: Long,
     minWatchedFraction: Double,
 ) {
-    if (!isEpisodeBased(context) || durationMs <= 0L) return
+    if (!isLearnable(context) || durationMs <= 0L) return
     val parentId = context.core.currentEpisode?.parentId ?: return
     val leadMs = durationMs - positionMs
     if (positionMs < durationMs * minWatchedFraction) return
@@ -273,12 +275,15 @@ private fun updateShowStats(
     transform: (ShowPlaybackStats) -> ShowPlaybackStats,
 ) {
     context.skip.statsParentId = parentId
-    context.skip.stats = PlayerShowStatsStore.update(parentId, transform)
+    val title = context.core.currentLoadResponse?.name
+    context.skip.stats = PlayerShowStatsStore.update(parentId) { stats ->
+        transform(stats).copy(title = title ?: stats.title)
+    }
 }
 
 /** Series only: a movie has no "next episode" and no recurring intro. */
-private fun isEpisodeBased(context: PlayerScreenCoordinatorContext): Boolean =
-    context.core.episodeQueue.size > 1
+private fun isLearnable(context: PlayerScreenCoordinatorContext): Boolean =
+    context.core.episodeQueue.size > 1 && context.core.currentEpisode?.parentId != UnknownParentId
 
 private fun isSkipDatabaseEnabled(): Boolean {
     val appContext = CloudStreamApp.context ?: return true

@@ -10,6 +10,7 @@ import androidx.preference.PreferenceManager
 import com.lagradost.cloudstream3.R
 import com.lagradost.cloudstream3.actions.VideoClickActionHolder
 import com.lagradost.cloudstream3.mvvm.logError
+import com.lagradost.cloudstream3.tv.presentation.screens.settings.learnedskips.LearnedSkipsScreen
 import java.io.File
 
 private object PlayerSettingsScreenIds {
@@ -21,6 +22,7 @@ private object PlayerSettingsScreenIds {
     const val PlayerBufferDisk = "settings_player/buffer_disk"
     const val PlayerBufferSize = "settings_player/buffer_size"
     const val PlayerBufferLength = "settings_player/buffer_length"
+    const val PlayerLearnedSkips = "settings_player/learned_skips"
 }
 
 private data class StringOption(
@@ -76,7 +78,11 @@ class PlayerSettingsFeature(
         PlayerSoftwareDecodingScreen(),
         PlayerBufferDiskScreen(),
         PlayerBufferSizeScreen(),
-        PlayerBufferLengthScreen()
+        PlayerBufferLengthScreen(),
+        LearnedSkipsScreen(
+            id = PlayerSettingsScreenIds.PlayerLearnedSkips,
+            title = context.getString(R.string.tv_learned_skips_title)
+        )
     )
 
     private inner class PlayerMainScreen : SettingsScreen {
@@ -242,6 +248,13 @@ class PlayerSettingsFeature(
                                 putBoolean(skipOpEnabledKey, enabled)
                             }
                         }
+                    )
+                )
+                add(
+                    itemEntry(
+                        stableKey = "player_feature_learned_skips",
+                        title = context.getString(R.string.tv_learned_skips_title),
+                        nextScreenId = PlayerSettingsScreenIds.PlayerLearnedSkips
                     )
                 )
                 add(
