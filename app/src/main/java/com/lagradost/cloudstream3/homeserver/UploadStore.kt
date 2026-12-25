@@ -14,7 +14,10 @@ data class UploadSession(
     @JsonProperty("parts") val parts: List<UploadedPart> = emptyList(),
     /** The server already assembled the video; only subtitles / local cleanup are left. Never delete it then. */
     @JsonProperty("completed") val completed: Boolean = false,
-)
+) {
+    /** Bytes already on the server. The last part is usually shorter than [partSize]. */
+    fun sentBytes(): Long = minOf(parts.size.toLong() * partSize, size)
+}
 
 data class UploadedPart(
     @JsonProperty("n") val n: Int,

@@ -99,6 +99,19 @@ object HomeServerLog : HomeServerLogSink {
         }
     }
 
+    /** The final failure of an upload, also when no request was involved (e.g. the file can not be read). */
+    fun uploadFailed(title: String, error: Throwable) {
+        begin(
+            HomeServerLogEntry(
+                startedAt = System.currentTimeMillis(),
+                durationMs = 0,
+                method = UPLOAD,
+                url = title,
+                error = listOfNotNull(error.javaClass.simpleName, error.message).joinToString(": "),
+            ),
+        )
+    }
+
     /** Entries without headers and bodies, newest first; emits again after every change. */
     fun summaries(): Flow<List<HomeServerLogEntry>> = changes.map {
         quietly { query(SUMMARY_COLUMNS, "started >= ?", oldest().toString()) { it.readAll() } }.orEmpty()
@@ -137,6 +150,9 @@ object HomeServerLog : HomeServerLogSink {
         logError(e)
         null
     }
+
+    /** [HomeServerLogEntry.method] of [uploadFailed]; the url is then the title of the video. */
+    const val UPLOAD = "UPLOAD"
 
     private const val TABLE = "log"
     private val SUMMARY_COLUMNS = arrayOf(

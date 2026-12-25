@@ -113,6 +113,7 @@ class HomeServerUploadService : Service() {
             Log.e(TAG, "Upload of $episodeId failed", t)
             logError(t)
             val reason = describeError(t)
+            HomeServerLog.uploadFailed(title, t)
             // The session stays stored: "Send" again (or the next app start) resumes from the last part.
             UploadProgress.set(episodeId, UploadState(UploadPhase.Failed, 0L, total, reason))
             notifyResult(episodeId, title, ok = false, reason = reason)
@@ -191,6 +192,7 @@ class HomeServerUploadService : Service() {
     private fun describeError(t: Throwable): String = when (t) {
         is HomeServerHttpException -> listOfNotNull(getString(R.string.home_server_upload_error_http, t.code), t.body).joinToString(": ")
         is UploadFileException -> getString(R.string.home_server_upload_error_file)
+        is UploadFileChangedException -> getString(R.string.home_server_upload_error_file_changed)
         is java.io.IOException -> getString(R.string.home_server_upload_error_network, t.message ?: t.javaClass.simpleName)
         else -> listOfNotNull(t.javaClass.simpleName, t.message).joinToString(": ")
     }
