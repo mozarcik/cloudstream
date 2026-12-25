@@ -1163,6 +1163,7 @@
     <string name="home_server_upload_error_http">serwer odpowiedział błędem %1$d</string>
     <string name="home_server_upload_error_network">brak połączenia z serwerem (%1$s)</string>
     <string name="home_server_upload_error_file">nie można odczytać pobranego pliku</string>
+    <string name="home_server_upload_error_file_changed">plik zmienił się w trakcie wysyłania, wyślij go ponownie</string>
     <string name="home_server_upload_tap_to_start">Dotknij, aby rozpocząć wysyłanie</string>
     <string name="home_server_logs">Logi połączeń</string>
     <string name="home_server_logs_summary">Żądania i odpowiedzi z ostatnich 24 godzin</string>

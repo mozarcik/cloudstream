@@ -10,6 +10,7 @@ import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import java.io.OutputStream
+import java.net.URLEncoder
 import java.time.Instant
 
 /** HAR 1.2 export of the home server log (opens in browser dev tools, Charles, Proxyman, ...). */
@@ -37,7 +38,8 @@ object HomeServerHar {
         put("time", time)
         putJsonObject("request") {
             put("method", e.method)
-            put("url", e.url)
+            // Readers expect a valid URL.
+            put("url", if (e.method == HomeServerLog.UPLOAD) "upload://local/" + URLEncoder.encode(e.url, "UTF-8") else e.url)
             put("httpVersion", httpVersion)
             putJsonArray("cookies") {}
             putJsonArray("headers") { addHeaders(e.requestHeaders) }

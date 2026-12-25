@@ -104,6 +104,7 @@
     <string name="home_server_upload_error_http">server responded with error %1$d</string>
     <string name="home_server_upload_error_network">cannot reach the server (%1$s)</string>
     <string name="home_server_upload_error_file">cannot read the downloaded file</string>
+    <string name="home_server_upload_error_file_changed">the file changed during the upload, send it again</string>
     <string name="home_server_upload_tap_to_start">Tap to start uploading</string>
     <string name="home_server_logs">Connection logs</string>
     <string name="home_server_logs_summary">Requests and responses of the last 24 hours</string>

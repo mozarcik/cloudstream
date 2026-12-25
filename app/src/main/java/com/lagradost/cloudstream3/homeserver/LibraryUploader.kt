@@ -22,6 +22,9 @@ import java.io.IOException
 /** The downloaded file can not be read (deleted, or the app lost access to the download folder). */
 class UploadFileException(cause: Throwable?) : Exception("cannot read the downloaded file", cause)
 
+/** The file has a different length than when the upload started; the next attempt sends it from the beginning. */
+class UploadFileChangedException(sent: Long, expected: Long) : Exception("sent $sent of $expected bytes of the file")
+
 /**
  * Uploads one downloaded episode to the home server's S3 with presigned multipart PUTs.
  * Progress is stored after every part ([UploadStore]), so an interrupted upload continues where it stopped.
@@ -104,7 +107,7 @@ class LibraryUploader(private val ctx: Context, private val api: HomeServerApi) 
         withContext(Dispatchers.IO) {
             var session = start
             val partSize = session.partSize
-            var done = session.parts.size.toLong() * partSize
+            var done = session.sentBytes()
             onSent(done)
             // Not retried: a missing file or a lost folder permission does not fix itself.
             val fd = try {
@@ -119,7 +122,12 @@ class LibraryUploader(private val ctx: Context, private val api: HomeServerApi) 
                     var n = session.parts.size + 1
                     // Reads to the end of the file, not to a size taken from metadata (see [fileSize]).
                     while (true) {
-                        val read = stream.readFully(buf)
+                        // Not a network error either (e.g. the storage was removed).
+                        val read = try {
+                            stream.readFully(buf)
+                        } catch (e: IOException) {
+                            throw UploadFileException(e)
+                        }
                         if (read == 0) break
                         val bytes = if (read == buf.size) buf else buf.copyOf(read)
                         val before = done
@@ -138,8 +146,12 @@ class LibraryUploader(private val ctx: Context, private val api: HomeServerApi) 
                 }
             }
             // A different number of bytes than announced means the file changed or could not be read completely:
-            // finishing now would publish a cut video, so fail instead (the next attempt measures the file again).
-            if (done != session.size) throw IOException("sent $done of ${session.size} bytes of the file")
+            // finishing now would publish a cut video, so fail instead. The parts are useless then: without dropping
+            // them every next attempt would fail the same way.
+            if (done != session.size) {
+                dropSession(p.episodeId, session)
+                throw UploadFileChangedException(done, session.size)
+            }
             onProcessing()
             val status = retrying { api.complete(session.id, session.parts.map { it.n to it.etag }, done) }
             // Only a ready item counts as uploaded: the local file may be deleted right after.
