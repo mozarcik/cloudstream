@@ -1,8 +1,5 @@
 package com.lagradost.cloudstream3.tv.presentation.screens.settings.homeserver
 
-import android.content.ActivityNotFoundException
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -25,7 +22,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.tv.material3.Text
@@ -46,7 +42,14 @@ import kotlinx.coroutines.delay
 
 private const val ConfirmTimeoutMs = 5_000L
 
-/** Requests sent to the home server in the last 24 h: export, clear and the list. */
+private val LevelPadding = PaddingValues(
+    start = TvDimens.SettingsPaneStartInset,
+    end = TvDimens.SettingsDp24,
+    top = TvDimens.SettingsDp4,
+    bottom = TvDimens.SettingsListTopPadding,
+)
+
+/** Requests sent to the home server in the last 24 h: export, clear and the list. The phone draws its own version. */
 class HomeServerLogsScreen(override val id: String, override val title: String) : SettingsScreen {
     override val hasCustomContent: Boolean = true
 
@@ -62,25 +65,11 @@ class HomeServerLogsScreen(override val id: String, override val title: String) 
         val viewModel: HomeServerLogsViewModel = viewModel()
         val rows by viewModel.rows.collectAsStateWithLifecycle()
         val host = LocalSettingsLevelHost.current
-        val picker = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
-            if (uri != null) viewModel.exportTo(uri)
-        }
         HomeServerLogs(
-            title = title.takeUnless { host.isPhone },
+            title = title,
             rows = rows,
-            takeFocus = host.isActive && !host.isPhone,
-            contentPadding = contentPadding,
-            onExport = {
-                if (host.isPhone) {
-                    try {
-                        picker.launch(viewModel.suggestedFileName())
-                    } catch (_: ActivityNotFoundException) {
-                        viewModel.exportToDownloads()
-                    }
-                } else {
-                    viewModel.exportToDownloads()
-                }
-            },
+            takeFocus = host.isActive,
+            onExport = viewModel::exportToDownloads,
             onClear = viewModel::clear,
             onOpen = { host.openScreen("$id/$it") },
             modifier = modifier,
@@ -92,7 +81,7 @@ class HomeServerLogsScreen(override val id: String, override val title: String) 
 class HomeServerLogDetailsScreen(
     override val id: String,
     override val title: String,
-    private val entryId: Long,
+    val entryId: Long,
 ) : SettingsScreen {
     override val hasCustomContent: Boolean = true
 
@@ -107,13 +96,10 @@ class HomeServerLogDetailsScreen(
         if (isPreview) return
         val viewModel: HomeServerLogsViewModel = viewModel()
         val details by remember(viewModel, entryId) { viewModel.details(entryId) }
-            .collectAsStateWithLifecycle(HomeServerLogDetails("", ""))
-        val host = LocalSettingsLevelHost.current
+            .collectAsStateWithLifecycle(HomeServerLogDetails())
         HomeServerLogDetailsContent(
-            title = title.takeUnless { host.isPhone },
+            title = title,
             details = details,
-            takeFocus = !host.isPhone,
-            contentPadding = contentPadding,
             modifier = modifier,
         )
     }
@@ -121,10 +107,9 @@ class HomeServerLogDetailsScreen(
 
 @Composable
 internal fun HomeServerLogs(
-    title: String?,
+    title: String,
     rows: List<HomeServerLogRow>?,
     takeFocus: Boolean,
-    contentPadding: PaddingValues,
     onExport: () -> Unit,
     onClear: () -> Unit,
     onOpen: (Long) -> Unit,
@@ -145,10 +130,10 @@ internal fun HomeServerLogs(
     }
 
     Column(modifier.fillMaxSize()) {
-        if (title != null) SettingsLevelHeader(title)
+        SettingsLevelHeader(title)
         LazyColumn(
             verticalArrangement = Arrangement.spacedBy(TvDimens.SettingsItemGap),
-            contentPadding = levelPadding(contentPadding),
+            contentPadding = LevelPadding,
             modifier = Modifier.fillMaxSize(),
         ) {
             item(key = "export") {
@@ -218,21 +203,19 @@ private fun LogRow(row: HomeServerLogRow, onClick: () -> Unit, modifier: Modifie
 
 @Composable
 internal fun HomeServerLogDetailsContent(
-    title: String?,
+    title: String,
     details: HomeServerLogDetails?,
-    takeFocus: Boolean,
-    contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
 ) {
     var showResponse by rememberSaveable { mutableStateOf(false) }
     val focusRequester = remember { FocusRequester() }
-    LaunchedEffect(takeFocus) { if (takeFocus) focusRequester.requestFocusWithRetry() }
+    LaunchedEffect(Unit) { focusRequester.requestFocusWithRetry() }
 
     Column(modifier.fillMaxSize()) {
-        if (title != null) SettingsLevelHeader(title)
+        SettingsLevelHeader(title)
         Column(
             verticalArrangement = Arrangement.spacedBy(TvDimens.SettingsItemGap),
-            modifier = Modifier.padding(levelPadding(contentPadding)),
+            modifier = Modifier.padding(LevelPadding),
         ) {
             if (details == null) {
                 SettingsMessageBlock(stringResource(R.string.home_server_logs_gone))
@@ -252,7 +235,9 @@ internal fun HomeServerLogDetailsContent(
             // A new block per tab, so each starts scrolled to the top.
             key(showResponse) {
                 SettingsTextBlock(
-                    text = if (showResponse) details.response else details.request,
+                    text = remember(details, showResponse) {
+                        (if (showResponse) details.response else details.request).joinToString("\n\n") { "${it.title.uppercase()}\n${it.text}" }
+                    },
                     requestInitialFocus = false,
                     modifier = Modifier.weight(1f),
                 )
@@ -260,14 +245,3 @@ internal fun HomeServerLogDetailsContent(
         }
     }
 }
-
-/** The host's own padding (phone), or the insets of a TV panel, whose host passes none. */
-@Composable
-private fun levelPadding(host: PaddingValues): PaddingValues =
-    if (host.calculateLeftPadding(LayoutDirection.Ltr) > TvDimens.SettingsDp0) host
-    else PaddingValues(
-        start = TvDimens.SettingsPaneStartInset,
-        end = TvDimens.SettingsDp24,
-        top = TvDimens.SettingsDp4,
-        bottom = TvDimens.SettingsListTopPadding,
-    )

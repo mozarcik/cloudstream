@@ -118,6 +118,8 @@
     <string name="home_server_logs_gone">This entry is no longer available.</string>
     <string name="home_server_logs_request">Request</string>
     <string name="home_server_logs_response">Response</string>
+    <string name="home_server_logs_status">Status</string>
+    <string name="home_server_logs_clear_message">Delete all saved requests and responses?</string>
     <string name="home_server_logs_headers">Headers</string>
     <string name="home_server_logs_body">Body</string>
     <string name="home_server_logs_empty_section">(none)</string>

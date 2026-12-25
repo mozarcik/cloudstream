@@ -92,8 +92,6 @@ internal val LocalSettingsPanelFocusable = compositionLocalOf { true }
 internal class SettingsLevelHost(
     /** False while another level is open on top of a level that stays composed (TV). */
     val isActive: Boolean = true,
-    /** Touch host: it shows the title of the level itself, and there is a system "save as" dialog. */
-    val isPhone: Boolean = false,
     /** Opens the level with the given id on top of the current one. */
     val openScreen: (String) -> Unit = {},
 )

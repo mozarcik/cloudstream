@@ -42,8 +42,15 @@ data class HomeServerLogRow(
 
 enum class LogOutcome { Running, Success, Failure }
 
-/** Texts of the detail level. */
-data class HomeServerLogDetails(val request: String, val response: String)
+/** Part of a request or response (URL, headers, body, ...). */
+data class LogSection(val title: String, val text: String)
+
+/** Content of the detail level; empty while it is loading. */
+data class HomeServerLogDetails(
+    val row: HomeServerLogRow? = null,
+    val request: List<LogSection> = emptyList(),
+    val response: List<LogSection> = emptyList(),
+)
 
 class HomeServerLogsViewModel(private val app: Application) : AndroidViewModel(app) {
     private val time = SimpleDateFormat("dd.MM HH:mm:ss", Locale.getDefault())
@@ -57,7 +64,7 @@ class HomeServerLogsViewModel(private val app: Application) : AndroidViewModel(a
     /** Emits null when the entry was cleared or expired. */
     fun details(id: Long): Flow<HomeServerLogDetails?> = HomeServerLog.entry(id)
         .distinctUntilChanged()
-        .map { entry -> entry?.let { HomeServerLogDetails(requestText(it), responseText(it)) } }
+        .map { entry -> entry?.let { HomeServerLogDetails(row(it), requestSections(it), responseSections(it)) } }
         .flowOn(Dispatchers.Default)
 
     fun clear() {
@@ -117,8 +124,8 @@ class HomeServerLogsViewModel(private val app: Application) : AndroidViewModel(a
 
     private fun duration(ms: Long) = if (ms < 1_000) "$ms ms" else String.format(Locale.getDefault(), "%.1f s", ms / 1_000f)
 
-    private fun requestText(e: HomeServerLogEntry) = listOf(
-        "${e.method} ${e.url}",
+    private fun requestSections(e: HomeServerLogEntry) = listOf(
+        LogSection("URL", "${e.method} ${e.url}"),
         section(R.string.home_server_logs_headers, e.requestHeaders),
         section(
             R.string.home_server_logs_body,
@@ -128,25 +135,28 @@ class HomeServerLogsViewModel(private val app: Application) : AndroidViewModel(a
                 else -> ""
             },
         ),
-    ).joinToString("\n\n")
+    )
 
-    private fun responseText(e: HomeServerLogEntry): String {
+    private fun responseSections(e: HomeServerLogEntry): List<LogSection> {
         val status = when {
             e.responseCode != null -> listOfNotNull(e.protocol?.uppercase(), e.responseCode, e.responseMessage).joinToString(" ")
             e.isRunning -> app.getString(R.string.home_server_logs_running)
             else -> app.getString(R.string.home_server_logs_no_response)
         }
-        val head = listOfNotNull(status, e.durationMs?.let(::duration), e.error).joinToString("\n")
-        if (e.responseCode == null) return head
+        val head = section(
+            R.string.home_server_logs_status,
+            listOfNotNull(status, e.durationMs?.let(::duration), e.error).joinToString("\n"),
+        )
+        if (e.responseCode == null) return listOf(head)
         return listOf(
             head,
             section(R.string.home_server_logs_headers, e.responseHeaders),
             section(R.string.home_server_logs_body, e.responseBody?.let(::body).orEmpty()),
-        ).joinToString("\n\n")
+        )
     }
 
     private fun section(title: Int, text: String) =
-        app.getString(title).uppercase() + "\n" + text.ifBlank { app.getString(R.string.home_server_logs_empty_section) }
+        LogSection(app.getString(title), text.ifBlank { app.getString(R.string.home_server_logs_empty_section) })
 
     private fun body(text: String): String {
         val pretty = runCatching { PrettyJson.encodeToString(JsonElement.serializer(), PrettyJson.parseToJsonElement(text)) }.getOrDefault(text)

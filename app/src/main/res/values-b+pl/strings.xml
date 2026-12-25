@@ -1177,6 +1177,8 @@
     <string name="home_server_logs_gone">Ten wpis nie jest już dostępny.</string>
     <string name="home_server_logs_request">Żądanie</string>
     <string name="home_server_logs_response">Odpowiedź</string>
+    <string name="home_server_logs_status">Status</string>
+    <string name="home_server_logs_clear_message">Usunąć wszystkie zapisane żądania i odpowiedzi?</string>
     <string name="home_server_logs_headers">Nagłówki</string>
     <string name="home_server_logs_body">Treść</string>
     <string name="home_server_logs_empty_section">(brak)</string>

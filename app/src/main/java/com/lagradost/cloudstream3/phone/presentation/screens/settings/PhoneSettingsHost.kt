@@ -54,6 +54,8 @@ import com.lagradost.cloudstream3.phone.presentation.theme.PhoneColors
 import com.lagradost.cloudstream3.phone.presentation.theme.PhoneDimens
 import com.lagradost.cloudstream3.phone.presentation.theme.PhoneShapes
 import com.lagradost.cloudstream3.phone.presentation.theme.PhoneText
+import com.lagradost.cloudstream3.tv.presentation.screens.settings.homeserver.HomeServerLogDetailsScreen
+import com.lagradost.cloudstream3.tv.presentation.screens.settings.homeserver.HomeServerLogsScreen
 import com.lagradost.cloudstream3.tv.presentation.screens.settings.masterdetail.SettingsEntry
 import com.lagradost.cloudstream3.tv.presentation.screens.settings.masterdetail.SettingsEntryType
 import com.lagradost.cloudstream3.tv.presentation.screens.settings.masterdetail.LocalSettingsLevelHost
@@ -108,6 +110,17 @@ fun PhoneSettingsScreen(onOpenMenu: () -> Unit, modifier: Modifier = Modifier) {
         stack = listOf(RootId)
         return
     }
+    // The home server logs have their own phone UI too; they share the ViewModel with TV.
+    if (screen is HomeServerLogsScreen) {
+        levelStates.SaveableStateProvider(currentId) {
+            PhoneHomeServerLogsScreen(screen.title, onBack = ::goBack, onOpen = { stack = stack + "$currentId/$it" }, modifier = modifier)
+        }
+        return
+    }
+    if (screen is HomeServerLogDetailsScreen) {
+        PhoneHomeServerLogDetailsScreen(screen.title, screen.entryId, onBack = ::goBack, modifier = modifier)
+        return
+    }
     var reloadKey by remember { mutableIntStateOf(0) }
     val loaded by produceState<Loaded>(Loaded.Loading, screen, reloadKey) {
         // Keep the old rows visible while reloading after a change (no flicker back to Loading).
@@ -151,7 +164,7 @@ fun PhoneSettingsScreen(onOpenMenu: () -> Unit, modifier: Modifier = Modifier) {
 /** Levels that draw their own content (accounts, a few general screens) reuse the TV composable inside the TV theme. */
 @Composable
 private fun CustomLevel(screen: SettingsScreen, onBack: () -> Unit, onPush: (String) -> Unit, onChanged: (String) -> Unit) {
-    val levelHost = remember(onPush) { SettingsLevelHost(isPhone = true, openScreen = onPush) }
+    val levelHost = remember(onPush) { SettingsLevelHost(openScreen = onPush) }
     CompositionLocalProvider(LocalSettingsLevelHost provides levelHost) {
         CloudStreamTheme {
             Box(Modifier.fillMaxSize()) {

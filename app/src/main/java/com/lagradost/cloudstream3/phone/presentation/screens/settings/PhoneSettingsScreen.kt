@@ -81,14 +81,15 @@ import com.lagradost.cloudstream3.tv.presentation.screens.settings.extensions.Ex
 import com.lagradost.cloudstream3.tv.presentation.screens.settings.extensions.ExtensionsViewModel
 
 @Composable
-internal fun LevelHeader(title: String, onBack: (() -> Unit)?, icon: androidx.compose.ui.graphics.vector.ImageVector = Icons.AutoMirrored.Filled.ArrowBack, backLabel: String = stringResource(R.string.phone_back)) {
+internal fun LevelHeader(title: String, onBack: (() -> Unit)?, icon: androidx.compose.ui.graphics.vector.ImageVector = Icons.AutoMirrored.Filled.ArrowBack, backLabel: String = stringResource(R.string.phone_back), actions: @Composable () -> Unit = {}) {
     Row(
         Modifier.fillMaxWidth().padding(start = 8.dp, end = 16.dp, top = 10.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         if (onBack != null) CsIconButton(icon, backLabel, onBack, container = Color.Transparent) else androidx.compose.foundation.layout.Spacer(Modifier.size(8.dp))
-        Text(title, style = PhoneText.Level, color = PhoneColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(title, style = PhoneText.Level, color = PhoneColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        actions()
     }
 }
 
