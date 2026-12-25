@@ -4,10 +4,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -16,16 +19,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.Dp
 import com.lagradost.cloudstream3.R
 import com.lagradost.cloudstream3.homeserver.HomeServerApi
 import com.lagradost.cloudstream3.homeserver.HomeServerConfig
 import com.lagradost.cloudstream3.homeserver.HomeServerSync
 import com.lagradost.cloudstream3.tv.presentation.focus.FocusRequestEffect
+import com.lagradost.cloudstream3.tv.presentation.focus.requestFocusWithRetry
+import com.lagradost.cloudstream3.tv.presentation.screens.settings.masterdetail.LocalSettingsLevelHost
 import com.lagradost.cloudstream3.tv.presentation.screens.settings.masterdetail.SettingsActionRow
 import com.lagradost.cloudstream3.tv.presentation.screens.settings.masterdetail.SettingsFieldRow
 import com.lagradost.cloudstream3.tv.presentation.screens.settings.masterdetail.SettingsInfoParagraph
@@ -37,12 +44,18 @@ import kotlinx.coroutines.launch
 
 /** Home server: address (saved as typed), connection test and the upload switches. */
 @Composable
-fun HomeServerSettingsForm(modifier: Modifier = Modifier) {
+fun HomeServerSettingsForm(onOpenLogs: () -> Unit, bottomInset: Dp, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val focusManager = LocalFocusManager.current
     val urlRequester = remember { FocusRequester() }
     FocusRequestEffect(requester = urlRequester, requestKey = Unit)
+
+    // Coming back from the logs (this level stays composed on TV): focus returns to their row.
+    val isActive = LocalSettingsLevelHost.current.isActive
+    val logsRequester = remember { FocusRequester() }
+    var logsOpened by remember { mutableStateOf(false) }
+    LaunchedEffect(isActive) { if (isActive && logsOpened) logsRequester.requestFocusWithRetry() }
 
     var url by remember { mutableStateOf(HomeServerConfig.baseUrl(context).orEmpty()) }
     var sync by remember { mutableStateOf(HomeServerConfig.syncSwitch(context)) }
@@ -55,7 +68,10 @@ fun HomeServerSettingsForm(modifier: Modifier = Modifier) {
         SettingsLevelHeader(title = stringResource(R.string.home_server))
         Column(
             verticalArrangement = Arrangement.spacedBy(TvDimens.SettingsItemGap),
-            modifier = Modifier.padding(start = TvDimens.SettingsPaneStartInset, top = TvDimens.SettingsListTopPadding),
+            modifier = Modifier
+                .padding(bottom = TvDimens.SettingsListTopPadding)
+                .verticalScroll(rememberScrollState())
+                .padding(start = TvDimens.SettingsPaneStartInset, top = TvDimens.SettingsListTopPadding, bottom = bottomInset),
         ) {
             SettingsFieldRow(
                 label = stringResource(R.string.home_server_url),
@@ -119,6 +135,16 @@ fun HomeServerSettingsForm(modifier: Modifier = Modifier) {
                     HomeServerConfig.setDeleteAfterUpload(context, deleteAfter)
                 },
             )
+            SettingsActionRow(
+                title = stringResource(R.string.home_server_logs),
+                subtitle = stringResource(R.string.home_server_logs_summary),
+                widget = SettingsRowWidget.Chevron,
+                onClick = {
+                    logsOpened = true
+                    onOpenLogs()
+                },
+                modifier = Modifier.focusRequester(logsRequester),
+            )
         }
     }
 }
@@ -127,6 +153,7 @@ fun HomeServerSettingsForm(modifier: Modifier = Modifier) {
 class HomeServerSettingsScreen(
     override val id: String,
     override val title: String,
+    private val logsScreenId: String,
 ) : com.lagradost.cloudstream3.tv.presentation.screens.settings.masterdetail.SettingsScreen {
     override val hasCustomContent: Boolean = true
 
@@ -139,6 +166,11 @@ class HomeServerSettingsScreen(
         onDataChanged: (String) -> Unit,
     ) {
         if (isPreview) return
-        HomeServerSettingsForm(modifier = modifier)
+        val host = LocalSettingsLevelHost.current
+        HomeServerSettingsForm(
+            onOpenLogs = { host.openScreen(logsScreenId) },
+            bottomInset = contentPadding.calculateBottomPadding(),
+            modifier = modifier,
+        )
     }
 }

@@ -1,5 +1,7 @@
 package com.lagradost.cloudstream3.tv.presentation.screens.settings.masterdetail
 
+import com.lagradost.cloudstream3.tv.presentation.screens.settings.homeserver.HomeServerLogDetailsScreen
+import com.lagradost.cloudstream3.tv.presentation.screens.settings.homeserver.HomeServerLogsScreen
 import com.lagradost.cloudstream3.tv.presentation.screens.settings.homeserver.HomeServerSettingsScreen
 import android.content.Context
 import androidx.compose.foundation.layout.PaddingValues
@@ -38,6 +40,7 @@ private object AccountSettingsScreenIds {
     const val Prefix = "settings_account"
     const val AccountMain = "settings_account"
     const val HomeServer = "settings_account/home_server"
+    const val HomeServerLogs = "settings_account/home_server/logs"
 
     fun provider(stableId: String): String {
         return "$Prefix/$stableId"
@@ -117,9 +120,24 @@ class AccountSettingsFeature internal constructor(
         HomeServerSettingsScreen(
             id = AccountSettingsScreenIds.HomeServer,
             title = context.getString(R.string.home_server),
+            logsScreenId = AccountSettingsScreenIds.HomeServerLogs,
+        ),
+        HomeServerLogsScreen(
+            id = AccountSettingsScreenIds.HomeServerLogs,
+            title = context.getString(R.string.home_server_logs),
         ),
     ) + providers.map { provider ->
         ProviderScreen(provider)
+    }
+
+    /** One entry of the home server log: "<logs id>/<entry id>". */
+    fun resolve(screenId: String): SettingsScreen? {
+        val entryId = screenId.substringAfter("${AccountSettingsScreenIds.HomeServerLogs}/", "").toLongOrNull() ?: return null
+        return HomeServerLogDetailsScreen(
+            id = screenId,
+            title = context.getString(R.string.home_server_logs_details),
+            entryId = entryId,
+        )
     }
 
     private inner class AccountMainScreen : SettingsScreen {

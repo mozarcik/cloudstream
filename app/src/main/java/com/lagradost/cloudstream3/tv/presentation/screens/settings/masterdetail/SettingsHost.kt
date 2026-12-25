@@ -260,17 +260,25 @@ private fun PanelContent(
     val screen = hostState.screen(instance.id)
 
     if (screen.hasCustomContent) {
-        screen.Content(
-            modifier = modifier,
-            contentPadding = PaddingValues(TvDimens.SettingsDp0),
-            isPreview = isPreview,
-            onBack = { hostState.navigateBack() },
-            onDataChanged = { screenPrefix ->
-                hostState.invalidateScreens { screenId ->
-                    screenId.startsWith(screenPrefix)
+        val levelHost = remember(hostState, instance, isActive) {
+            SettingsLevelHost(
+                isActive = isActive,
+                openScreen = { hostState.navigateForward(parentInstanceId = instance.instanceId, nextScreenId = it) },
+            )
+        }
+        CompositionLocalProvider(LocalSettingsLevelHost provides levelHost) {
+            screen.Content(
+                modifier = modifier,
+                contentPadding = PaddingValues(TvDimens.SettingsDp0),
+                isPreview = isPreview,
+                onBack = { hostState.navigateBack() },
+                onDataChanged = { screenPrefix ->
+                    hostState.invalidateScreens { screenId ->
+                        screenId.startsWith(screenPrefix)
+                    }
                 }
-            }
-        )
+            )
+        }
         return
     }
 

@@ -5,7 +5,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Request
-import okio.buffer
 import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
@@ -20,7 +19,7 @@ class HomeServerHttpException(val code: Int, message: String, val body: String? 
 
 /** Minimal client of cloudstream-server. All URLs it returns are presigned (no headers needed). */
 class HomeServerApi(private val baseUrl: String) {
-    private val client get() = app.baseClient
+    private val client get() = app.baseClient.newBuilder().addInterceptor(HomeServerLogInterceptor(HomeServerLog)).build()
     private val json = "application/json".toMediaType()
 
     suspend fun health(): Boolean = runCatching { get("/health"); true }.getOrDefault(false)
@@ -142,6 +141,7 @@ class HomeServerApi(private val baseUrl: String) {
         /** Parts are tens of MB and S3 may take a while to confirm one; the default 10 s timeouts are too short. */
         val uploadClient by lazy {
             app.baseClient.newBuilder()
+                .addInterceptor(HomeServerLogInterceptor(HomeServerLog))
                 .writeTimeout(2, TimeUnit.MINUTES)
                 .readTimeout(2, TimeUnit.MINUTES)
                 .build()
@@ -170,26 +170,4 @@ class HomeServerApi(private val baseUrl: String) {
 
     private fun <T> JSONArray.mapObjects(f: (JSONObject) -> T): List<T> =
         (0 until length()).map { f(getJSONObject(it)) }
-
-    /** Reports the bytes handed to the socket so far (cumulative for this request). */
-    private class ProgressBody(
-        private val delegate: RequestBody,
-        private val onProgress: (Long) -> Unit,
-    ) : RequestBody() {
-        override fun contentType() = delegate.contentType()
-        override fun contentLength() = delegate.contentLength()
-        override fun writeTo(sink: okio.BufferedSink) {
-            val counting = object : okio.ForwardingSink(sink) {
-                var written = 0L
-                override fun write(source: okio.Buffer, byteCount: Long) {
-                    super.write(source, byteCount)
-                    written += byteCount
-                    onProgress(written)
-                }
-            }
-            val buffered = counting.buffer()
-            delegate.writeTo(buffered)
-            buffered.flush()
-        }
-    }
 }
