@@ -15,6 +15,7 @@ object HomeServerUploads {
         if (installed) return
         installed = true
         val app = context.applicationContext
+        HomeServerLog.install(app)
         (app as? Application)?.let(HomeServerSync::install)
         HomeServerUploadService.restoreQueuedState(app)
         // Uploads used to be WorkManager jobs; drop leftovers of the removed worker (WorkManager tags them by class).

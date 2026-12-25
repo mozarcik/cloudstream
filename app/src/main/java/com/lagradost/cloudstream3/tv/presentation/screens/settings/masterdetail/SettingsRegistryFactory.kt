@@ -243,7 +243,7 @@ fun rememberMasterDetailSettingsRegistry(): SettingsRegistry {
                 updatesFeature.staticScreens +
                 playerFeature.staticScreens +
                 accountFeature.staticScreens,
-            dynamicScreenResolver = extensionsFeature::resolve
+            dynamicScreenResolver = { id -> extensionsFeature.resolve(id) ?: accountFeature.resolve(id) }
         )
     }
 }

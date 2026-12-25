@@ -33,6 +33,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,6 +53,9 @@ import com.lagradost.cloudstream3.phone.presentation.theme.PhoneColors
 import com.lagradost.cloudstream3.phone.presentation.theme.PhoneDimens
 import com.lagradost.cloudstream3.phone.presentation.theme.PhoneShapes
 import com.lagradost.cloudstream3.phone.presentation.theme.PhoneText
+import com.lagradost.cloudstream3.tv.presentation.screens.settings.homeserver.HomeServerLogDetailsScreen
+import com.lagradost.cloudstream3.tv.presentation.screens.settings.homeserver.HomeServerLogsScreen
+import com.lagradost.cloudstream3.tv.presentation.screens.settings.homeserver.HomeServerSettingsScreen
 import com.lagradost.cloudstream3.tv.presentation.screens.settings.masterdetail.SettingsEntry
 import com.lagradost.cloudstream3.tv.presentation.screens.settings.masterdetail.SettingsEntryType
 import com.lagradost.cloudstream3.tv.presentation.screens.settings.masterdetail.SettingsLoadException
@@ -85,7 +89,13 @@ fun PhoneSettingsScreen(onOpenMenu: () -> Unit, modifier: Modifier = Modifier) {
     val initialStack = remember { PhoneSettingsDeepLink.consume() ?: listOf(RootId) }
     var stack by rememberSaveable { mutableStateOf(initialStack) }
     val currentId = stack.last()
-    BackHandler(enabled = stack.size > 1) { stack = stack.dropLast(1) }
+    // Keeps e.g. the scroll position of a level while a deeper one is open.
+    val levelStates = rememberSaveableStateHolder()
+    fun goBack() {
+        levelStates.removeState(stack.last())
+        stack = stack.dropLast(1)
+    }
+    BackHandler(enabled = stack.size > 1) { goBack() }
 
     // Extensions have their own phone UI (repositories / plugins); every other level is data driven.
     if (currentId.startsWith(ExtensionsPrefix)) {
@@ -96,6 +106,23 @@ fun PhoneSettingsScreen(onOpenMenu: () -> Unit, modifier: Modifier = Modifier) {
     val screen = remember(registry, currentId) { runCatching { registry.get(currentId) }.getOrNull() }
     if (screen == null) {
         stack = listOf(RootId)
+        return
+    }
+    // The home server levels have their own phone UI too; they share the state with TV.
+    if (screen is HomeServerSettingsScreen) {
+        levelStates.SaveableStateProvider(currentId) {
+            PhoneHomeServerScreen(screen.title, onBack = ::goBack, onOpenLogs = { stack = stack + screen.logsScreenId }, modifier = modifier)
+        }
+        return
+    }
+    if (screen is HomeServerLogsScreen) {
+        levelStates.SaveableStateProvider(currentId) {
+            PhoneHomeServerLogsScreen(screen.title, onBack = ::goBack, onOpen = { stack = stack + "$currentId/$it" }, modifier = modifier)
+        }
+        return
+    }
+    if (screen is HomeServerLogDetailsScreen) {
+        PhoneHomeServerLogDetailsScreen(screen.title, screen.entryId, onBack = ::goBack, modifier = modifier)
         return
     }
     var reloadKey by remember { mutableIntStateOf(0) }
@@ -115,10 +142,10 @@ fun PhoneSettingsScreen(onOpenMenu: () -> Unit, modifier: Modifier = Modifier) {
         if (stack.size == 1) {
             LevelHeader(screen.title, onOpenMenu.takeUnless { com.lagradost.cloudstream3.phone.presentation.common.LocalPermanentMenu.current }, icon = Icons.Default.Menu, backLabel = stringResource(R.string.phone_open_menu))
         } else {
-            LevelHeader(screen.title, { stack = stack.dropLast(1) })
+            LevelHeader(screen.title, ::goBack)
         }
         when {
-            screen.hasCustomContent -> CustomLevel(screen, onBack = { stack = stack.dropLast(1) }, onChanged = { reloadKey++ })
+            screen.hasCustomContent -> CustomLevel(screen, onBack = ::goBack, onChanged = { reloadKey++ })
             loaded is Loaded.Loading -> Text(stringResource(R.string.phone_loading), style = PhoneText.Body, color = PhoneColors.Text2, modifier = Modifier.padding(PhoneDimens.ScreenPadding))
             loaded is Loaded.Failed -> Column(Modifier.padding(PhoneDimens.ScreenPadding), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 val failed = loaded as Loaded.Failed
