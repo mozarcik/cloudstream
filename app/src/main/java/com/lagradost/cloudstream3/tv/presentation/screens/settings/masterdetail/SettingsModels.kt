@@ -88,9 +88,9 @@ internal val LocalSettingsInfoPanel = compositionLocalOf<(( @Composable () -> Un
 /** False inside the preview panel: its rows are drawn but can never take focus. */
 internal val LocalSettingsPanelFocusable = compositionLocalOf { true }
 
-/** What the host (TV strip or phone column) offers to a level that draws its own content. */
+/** What the TV host offers to a level that draws its own content. */
 internal class SettingsLevelHost(
-    /** False while another level is open on top of a level that stays composed (TV). */
+    /** False while another level is open on top of this one, which stays composed. */
     val isActive: Boolean = true,
     /** Opens the level with the given id on top of the current one. */
     val openScreen: (String) -> Unit = {},

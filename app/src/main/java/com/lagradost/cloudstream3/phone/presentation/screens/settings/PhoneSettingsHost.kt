@@ -27,7 +27,6 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -56,10 +55,9 @@ import com.lagradost.cloudstream3.phone.presentation.theme.PhoneShapes
 import com.lagradost.cloudstream3.phone.presentation.theme.PhoneText
 import com.lagradost.cloudstream3.tv.presentation.screens.settings.homeserver.HomeServerLogDetailsScreen
 import com.lagradost.cloudstream3.tv.presentation.screens.settings.homeserver.HomeServerLogsScreen
+import com.lagradost.cloudstream3.tv.presentation.screens.settings.homeserver.HomeServerSettingsScreen
 import com.lagradost.cloudstream3.tv.presentation.screens.settings.masterdetail.SettingsEntry
 import com.lagradost.cloudstream3.tv.presentation.screens.settings.masterdetail.SettingsEntryType
-import com.lagradost.cloudstream3.tv.presentation.screens.settings.masterdetail.LocalSettingsLevelHost
-import com.lagradost.cloudstream3.tv.presentation.screens.settings.masterdetail.SettingsLevelHost
 import com.lagradost.cloudstream3.tv.presentation.screens.settings.masterdetail.SettingsLoadException
 import com.lagradost.cloudstream3.tv.presentation.screens.settings.masterdetail.SettingsScreen
 import com.lagradost.cloudstream3.tv.presentation.screens.settings.masterdetail.rememberMasterDetailSettingsRegistry
@@ -110,7 +108,13 @@ fun PhoneSettingsScreen(onOpenMenu: () -> Unit, modifier: Modifier = Modifier) {
         stack = listOf(RootId)
         return
     }
-    // The home server logs have their own phone UI too; they share the ViewModel with TV.
+    // The home server levels have their own phone UI too; they share the state with TV.
+    if (screen is HomeServerSettingsScreen) {
+        levelStates.SaveableStateProvider(currentId) {
+            PhoneHomeServerScreen(screen.title, onBack = ::goBack, onOpenLogs = { stack = stack + screen.logsScreenId }, modifier = modifier)
+        }
+        return
+    }
     if (screen is HomeServerLogsScreen) {
         levelStates.SaveableStateProvider(currentId) {
             PhoneHomeServerLogsScreen(screen.title, onBack = ::goBack, onOpen = { stack = stack + "$currentId/$it" }, modifier = modifier)
@@ -141,9 +145,7 @@ fun PhoneSettingsScreen(onOpenMenu: () -> Unit, modifier: Modifier = Modifier) {
             LevelHeader(screen.title, ::goBack)
         }
         when {
-            screen.hasCustomContent -> levelStates.SaveableStateProvider(currentId) {
-                CustomLevel(screen, onBack = ::goBack, onPush = { stack = stack + it }, onChanged = { reloadKey++ })
-            }
+            screen.hasCustomContent -> CustomLevel(screen, onBack = ::goBack, onChanged = { reloadKey++ })
             loaded is Loaded.Loading -> Text(stringResource(R.string.phone_loading), style = PhoneText.Body, color = PhoneColors.Text2, modifier = Modifier.padding(PhoneDimens.ScreenPadding))
             loaded is Loaded.Failed -> Column(Modifier.padding(PhoneDimens.ScreenPadding), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 val failed = loaded as Loaded.Failed
@@ -163,13 +165,10 @@ fun PhoneSettingsScreen(onOpenMenu: () -> Unit, modifier: Modifier = Modifier) {
 
 /** Levels that draw their own content (accounts, a few general screens) reuse the TV composable inside the TV theme. */
 @Composable
-private fun CustomLevel(screen: SettingsScreen, onBack: () -> Unit, onPush: (String) -> Unit, onChanged: (String) -> Unit) {
-    val levelHost = remember(onPush) { SettingsLevelHost(openScreen = onPush) }
-    CompositionLocalProvider(LocalSettingsLevelHost provides levelHost) {
-        CloudStreamTheme {
-            Box(Modifier.fillMaxSize()) {
-                screen.Content(Modifier.fillMaxSize(), PaddingValues(start = PhoneDimens.ScreenPadding, top = PhoneDimens.ScreenPadding, end = PhoneDimens.ScreenPadding, bottom = PhoneDimens.ScreenPadding + navBarBottom()), false, onBack, onChanged)
-            }
+private fun CustomLevel(screen: SettingsScreen, onBack: () -> Unit, onChanged: (String) -> Unit) {
+    CloudStreamTheme {
+        Box(Modifier.fillMaxSize()) {
+            screen.Content(Modifier.fillMaxSize(), PaddingValues(start = PhoneDimens.ScreenPadding, top = PhoneDimens.ScreenPadding, end = PhoneDimens.ScreenPadding, bottom = PhoneDimens.ScreenPadding + navBarBottom()), false, onBack, onChanged)
         }
     }
 }
